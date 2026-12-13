@@ -1430,6 +1430,7 @@ input[type="checkbox"] {
 }
 .composer-meta .save-error,
 .reply-save-status.save-error,
+.settings-save-status.save-error,
 .form-stack .save-error {
   color: #ffc8ad;
 }
@@ -1485,6 +1486,13 @@ input[type="checkbox"] {
 }
 .reply-save-status {
   min-height: 34px;
+}
+.settings-save-status {
+  min-height: 1.5em;
+  margin: 10px 0 18px;
+  font-size: 0.875rem;
+  color: var(--muted);
+  line-height: 1.5;
 }
 .toast {
   position: fixed;

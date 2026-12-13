@@ -1,5 +1,27 @@
 # V2 Release Checks
 
+## Preferences Release Gate - December 13, 2026
+
+- [x] Preserved and reviewed the held preference-safety work; production build and all 84 automated tests pass again.
+- [x] Reproduced and repaired stale sent-draft fixture setup with an explicit reload.
+- [x] Isolated person-creation and circle-draft refresh races pass with controlled clocks, real local requests, unchanged storage assertions, and unchanged wait limits.
+- [x] Complete browser suite passes, including Preferences and all desktop/tablet/mobile routes.
+- [x] Final synthetic Preferences screenshots reviewed: readable save status and no horizontal overflow.
+
+The complete gate passes. Publication is verified separately by native Site/GitHub results. Controlled timing verifies application ordering, not real-world browser scheduling or notification delivery. The November checks below preserve the original hold history.
+
+## Preferences Safety - November 22, 2026
+
+- [x] Reproduced a slow preference save erasing newer writing notes.
+- [x] Production build and all 84 automated tests pass.
+- [x] Focused Chromium save/retry, duplicate/unload/workspace/import guards, reopened controls, cursor/focus, and unrelated search checks pass.
+- [x] Delayed refresh and already-queued workspace switching checked; demo quota failure/retry/reload preserves metadata with zero private writes.
+- [x] Notification denial mocked; no real account, notification, or AI call used.
+- [x] Synthetic desktop/mobile status captures inspected with readable text and no horizontal overflow.
+- [ ] Final complete browser suite passes. Three attempts timed out at sent-draft scrolling, reply-error toast dismissal, and person-form retry completion; failure captures retained. The last run passed replies and sent-draft safety before the later timeout.
+
+Publication held; no Site or GitHub write was made for this iteration. No preference autosave, cross-device conflict handling, or forced-shutdown recovery. Passing scoped checks do not substitute for the complete release gate.
+
 ## People Pagination - November 15, 2026
 
 - [x] Reproduced disappearing last page hiding remaining contacts.

@@ -23,6 +23,8 @@ export async function checkSentDraftSafety(page, base) {
         document.querySelector("#draft-saved")?.textContent === "Draft saved",
     );
   await page.goto(base + "/#people");
+  // The preceding check may already be on People; load the newly seeded contact.
+  await page.reload();
   await open();
   const sent = "Hi Timing, this is the message I already sent.";
   const newer = "Hi Timing, a newer thought I am still working on.";

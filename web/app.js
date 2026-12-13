@@ -162,6 +162,9 @@ const pendingPersonForms = new Set();
 const circleForms = new WeakMap();
 const pendingCircleForms = new Set();
 const reminderJobs = new Map();
+const settingsForms = new WeakMap();
+let pendingSettings = null;
+let settingsWriteSerial = 0;
 let draftWriteSerial = 0;
 const workspace = () => (demo ? "demo" : "private");
 const draftSaver = createDraftSaver(
@@ -226,12 +229,109 @@ window.addEventListener("beforeunload", (event) => {
     !pendingPersonForms.size &&
     !pendingCircleForms.size &&
     !reminderJobs.size &&
+    !pendingSettings &&
     !pendingImport
   )
     return;
   event.preventDefault();
   event.returnValue = "";
 });
+function settingsValues(form) {
+  const values = new FormData(form);
+  return {
+    name: values.get("name"),
+    weeklyGoal: Number(values.get("weeklyGoal")),
+    voice: values.get("voice"),
+    notifications: values.has("notifications"),
+  };
+}
+function paintSettingsStatus() {
+  const form = $("#settings-form");
+  if (!form) return;
+  const busy = Boolean(pendingSettings);
+  form.setAttribute("aria-busy", String(busy));
+  const button = form.querySelector('[data-action="submit-settings"]');
+  button.disabled = busy;
+  button.setAttribute("aria-busy", String(busy));
+  if (busy) {
+    const status = form.querySelector('[role="status"]');
+    status.textContent = "Saving preferences...";
+    status.classList.remove("save-error");
+  }
+}
+async function saveSettings(form) {
+  if (pendingSettings) return;
+  if (pendingImport) {
+    notify("Wait for your import to finish before saving preferences.", true);
+    return;
+  }
+  const submitted = settingsValues(form);
+  pendingSettings = { form };
+  paintSettingsStatus();
+  try {
+    let notifications = submitted.notifications;
+    if (notifications) {
+      if (!("Notification" in window))
+        throw new Error(
+          "This browser doesn't support notifications. Use calendar reminders instead.",
+        );
+      notifications = (await Notification.requestPermission()) === "granted";
+    }
+    const body = { ...submitted, notifications };
+    const saved = demo
+      ? { ...data.settings, ...body }
+      : await request("/api/settings", "PUT", body);
+    if (demo)
+      localStorage.setItem(
+        "rc-demo-v2",
+        JSON.stringify({ ...data, settings: saved }),
+      );
+    data.settings = saved;
+    settingsWriteSerial++;
+
+    // Acknowledge only fields the user has not changed during the save.
+    const current = $("#settings-form");
+    if (current) {
+      const baseline =
+        current === form ? submitted : settingsForms.get(current);
+      const values = settingsValues(current);
+      for (const key of Object.keys(submitted)) {
+        if (values[key] !== baseline[key] || values[key] === saved[key])
+          continue;
+        if (key === "notifications") current.elements[key].checked = saved[key];
+        else current.elements[key].value = saved[key];
+      }
+      settingsForms.set(current, settingsValues(current));
+      const newer = Object.entries(settingsValues(current)).some(
+        ([key, value]) => value !== saved[key],
+      );
+      const status = current.querySelector('[role="status"]');
+      status.classList.remove("save-error");
+      status.textContent = newer
+        ? "Saved. Your newer changes still need saving."
+        : submitted.notifications && !notifications
+          ? "Preferences saved. Browser notifications aren't allowed. Calendar reminders are still available."
+          : "Preferences saved.";
+    } else notify("Preferences saved.");
+    const name = $(".user-name");
+    if (name) name.textContent = saved.name || "Your workspace";
+    const avatar = $(".user .avatar");
+    if (avatar) avatar.textContent = initials(saved.name || "You");
+  } catch (error) {
+    const current = $("#settings-form");
+    if (current) {
+      const status = current.querySelector('[role="status"]');
+      status.classList.add("save-error");
+      status.textContent =
+        current === form
+          ? `Save not confirmed. Your changes are still here. ${error.message}`
+          : "Save not confirmed. Review these preferences before trying again.";
+    } else notify(`Preferences save not confirmed. ${error.message}`, true);
+  } finally {
+    pendingSettings = null;
+    paintSettingsStatus();
+  }
+}
 function paintReplyStatus() {
   const form = $("#reply-form");
   if (!form) return;
@@ -421,7 +521,10 @@ async function refresh(renderPage = true) {
     return;
   }
   const startedAtWrite = draftWriteSerial;
+  const startedAtSettingsWrite = settingsWriteSerial;
   const fresh = await request("/api/state");
+  if (settingsWriteSerial !== startedAtSettingsWrite)
+    fresh.settings = data.settings;
   // A response may contain an older snapshot than an autosave acknowledged
   // while it was in flight. Keep that saved text and its token together.
   fresh.contacts = fresh.contacts.map((contact) => {
@@ -552,6 +655,16 @@ function render() {
   app.innerHTML = `<div class="layout"><aside class="sidebar"><a class="brand" href="#today"><img src="/favicon.svg" alt=""><div><strong>Relationship<br>Copilot</strong><small>Make room for your people.</small></div></a><div class="workspace-label">${i("lock-keyhole")}Personal workspace${i("chevron-right")}</div><nav aria-label="Main navigation">${nav("today", "Today", "sun")}${nav("people", "People", "users")}${nav("circles", "Circles", "circle")}${nav("inbox", "Inbox", "inbox", replies().length || "")}<div class="nav-label">Workspace</div>${nav("connections", "Connections", "plug")}${nav("settings", "Preferences", "settings")}</nav><div class="sidebar-bottom">${btn(demo ? "Leave demo" : "Explore demo", demo ? "exit-demo" : "demo", demo ? "log-out" : "sparkles", "quiet")}<div class="user row"><span class="avatar small green">${esc(initials(data.settings.name || "You"))}</span><div><div class="user-name">${esc(data.settings.name || "Your workspace")}</div><div class="user-meta">${demo ? "Fictional demo data" : "A little more connected"}</div></div></div></div></aside><div class="main-shell"><div class="topbar"><div class="row">${ib("Open navigation", "menu", "menu", 'class="mobile-menu"').replace('class="icon-btn"', 'class="icon-btn mobile-menu"').replace(' class="mobile-menu"', "")}<div class="breadcrumb">Workspace <span>/ &nbsp; ${names[route]}</span></div></div><div class="top-actions"><button class="search-trigger" data-action="search">${i("search")}<span>Find someone</span></button><span class="quiet-status"><span class="status-dot"></span>${demo ? "Demo workspace" : "Private workspace"}</span>${ib("Add person", "add-person", "plus")}</div></div><main class="content" id="main">${demo ? '<div class="demo-strip"><span>Demo workspace · All people and conversations here are fictional.</span><button data-action="exit-demo">Your workspace ' + i("arrow-right") + "</button></div>" : ""}${loadError ? `<div class="error-banner">${esc(loadError)} ${btn("Retry", "reload", "refresh-cw")}</div>` : ""}${{ today: todayView, people: peopleView, circles: circlesView, inbox: inboxView, connections: connectionsView, settings: settingsView }[route]()}<footer class="page-footer"><span>Good relationships start with a small hello.</span><span>Relationship Copilot · v2.0</span></footer></main></div></div>`;
   icons();
   document.title = `${names[route]} · Relationship Copilot`;
+  const settingsForm = $("#settings-form");
+  if (settingsForm) {
+    settingsForms.set(settingsForm, settingsValues(settingsForm));
+    settingsForm.insertAdjacentHTML(
+      "beforeend",
+      '<p id="settings-save-status" class="settings-save-status" role="status" aria-live="polite"></p>',
+    );
+    settingsForm.setAttribute("aria-describedby", "settings-save-status");
+    paintSettingsStatus();
+  }
 }
 function welcomeView() {
   return `<section class="welcome"><svg class="network" viewBox="0 0 230 122" role="img" aria-label="A personal network with four connected people"><line x1="108" y1="61" x2="34" y2="30"/><line x1="108" y1="61" x2="196" y2="23"/><line x1="108" y1="61" x2="192" y2="104"/><line x1="108" y1="61" x2="30" y2="103"/><circle cx="108" cy="61" r="25"/><circle cx="34" cy="30" r="15"/><circle cx="196" cy="23" r="17"/><circle cx="192" cy="104" r="14"/><circle cx="30" cy="103" r="13"/><text x="108" y="65" text-anchor="middle">YOU</text></svg><div class="eyebrow">Your people, a little closer</div><h1>Keep in touch.<br>Without overthinking it.</h1><p>Start with one person you've been meaning to message. You don't need your whole network to make a little progress.</p><div class="row wrap">${btn("Add your first person", "add-person", "plus", "primary")}${btn("Explore the demo", "demo", "arrow-right", "quiet")}</div><div class="onboarding-steps"><div class="onboarding-step"><span class="step-num">01</span><div><h3>Remember what connects you</h3><p>Old teams, shared projects, good advice. A little context makes the next hello easier.</p></div></div><div class="onboarding-step"><span class="step-num">02</span><div><h3>Make space for a small check-in</h3><p>Choose a comfortable rhythm. Three thoughtful messages a week is a good start.</p></div></div><div class="onboarding-step"><span class="step-num">03</span><div><h3>Keep the conversation going</h3><p>Save replies and put the next catch-up on your calendar.</p></div></div></div><div class="row wrap">${btn("Get LinkedIn contacts", "connections", "plug", "quiet")}${btn("Import your contacts", "import", "upload", "quiet")}</div></section>`;
@@ -1137,6 +1250,12 @@ document.addEventListener("keydown", (e) => {
   }
 });
 document.addEventListener("input", (e) => {
+  const settingsForm = e.target.closest("#settings-form");
+  if (settingsForm && !pendingSettings) {
+    const status = settingsForm.querySelector('[role="status"]');
+    status.textContent = "These changes haven't been saved.";
+    status.classList.remove("save-error");
+  }
   const reminderForm = e.target.closest("#reminder-form");
   if (reminderForm && !reminderJobs.has(reminderForm.dataset.contactId)) {
     const status = reminderForm.querySelector('[role="status"]');
@@ -1236,6 +1355,20 @@ document.addEventListener("click", async (e) => {
   const c = selectedContact();
   e.preventDefault();
   if (target.disabled) return;
+  if (action === "submit-settings") {
+    target.closest("form")?.requestSubmit();
+    return;
+  }
+  if (
+    pendingSettings &&
+    ["demo", "exit-demo", "confirm-import"].includes(action)
+  ) {
+    notify(
+      "Wait for your preferences to finish saving before switching workspaces or importing.",
+      true,
+    );
+    return;
+  }
   if (
     pendingImport &&
     [
@@ -1377,6 +1510,10 @@ document.addEventListener("click", async (e) => {
       "ranking-info",
     ];
     if (!readOnly.includes(action)) await flushDraft();
+    if (pendingSettings && ["demo", "exit-demo"].includes(action))
+      throw new Error(
+        "Wait for your preferences to finish saving before switching workspaces.",
+      );
     if (draftJob && !draftJobs.isCurrent(draftJob)) return;
     if (["people", "connections"].includes(action)) go(action);
     else if (action === "retry-draft") {
@@ -1634,9 +1771,7 @@ document.addEventListener("click", async (e) => {
       notify("Open the calendar file to add your reminder.");
     } else if (action === "submit-reply") {
       if (replyFormToSubmit?.isConnected) replyFormToSubmit.requestSubmit();
-    } else if (action === "submit-settings")
-      $("#settings-form").requestSubmit();
-    else if (action === "linkedin-help") linkedInHelp(opener);
+    } else if (action === "linkedin-help") linkedInHelp(opener);
     else if (action === "agent-brief") {
       await navigator.clipboard.writeText(
         "Help me bring my LinkedIn connections into my private Relationship Copilot app. First confirm the destination with me. Use only LinkedIn's official Download your data flow, requesting Connections only. Let me sign in and complete verification privately. Do not scrape profiles or messages, send messages, or bypass any restriction. Tell me if a download or upload needs my help. When the archive is ready, inspect only Connections.csv, show the import preview, and ask before saving it to the confirmed workspace. Do not put personal data or the raw archive in GitHub. This is a one-time import, not permission for ongoing monitoring.",
@@ -1697,6 +1832,10 @@ document.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (form.id === "reminder-form") {
     await saveReminder(form);
+    return;
+  }
+  if (form.id === "settings-form") {
+    await saveSettings(form);
     return;
   }
   if (pendingPersonForms.has(form) || pendingCircleForms.has(form)) return;
@@ -1870,25 +2009,6 @@ document.addEventListener("submit", async (e) => {
           : "Message saved.",
       );
     }
-    if (form.id === "settings-form") {
-      let notifications = f.has("notifications");
-      if (notifications) {
-        if (!("Notification" in window))
-          throw new Error(
-            "This browser doesn't support notifications. Use calendar reminders instead.",
-          );
-        notifications = (await Notification.requestPermission()) === "granted";
-      }
-      const s = {
-        ...values,
-        weeklyGoal: Number(values.weeklyGoal),
-        notifications,
-      };
-      data.settings = demo ? s : await request("/api/settings", "PUT", s);
-      if (demo) persistDemo();
-      render();
-      notify("Preferences saved.");
-    }
   } catch (error) {
     if (replyJob) replyBuffer.finish(replyJob, false);
     if (personStatus && form.isConnected) {
@@ -1926,12 +2046,19 @@ setInterval(async () => {
   if (
     !demo &&
     !overlay.firstElementChild &&
+    !$("#settings-form") &&
+    !pendingSettings &&
     !document.activeElement?.matches("input,textarea,select")
   )
     try {
       const before = JSON.stringify(data);
       await refresh(false);
-      if (before !== JSON.stringify(data)) render();
+      if (
+        before !== JSON.stringify(data) &&
+        !$("#settings-form") &&
+        !pendingSettings
+      )
+        render();
     } catch {
       /* Keep the current screen usable during temporary outages. */
     }

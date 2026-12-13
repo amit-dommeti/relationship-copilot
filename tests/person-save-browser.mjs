@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 export async function checkPersonSaveLifecycle(page, base) {
+  await page.clock.install();
   const response = await page.request.post(base + "/api/contacts", {
     headers: { origin: base },
     data: { name: "Slow Save Person", memory: "Opening memory" },
@@ -331,6 +332,8 @@ export async function checkPersonSaveLifecycle(page, base) {
       { timeout: 35000 },
     );
     await page.keyboard.press("Escape");
+    // Exercise the refresh/write ordering without waiting for a wall-clock tick.
+    await page.clock.runFor(30000);
     await refresh;
     await page
       .locator(".person-role")

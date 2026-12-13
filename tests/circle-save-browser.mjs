@@ -324,6 +324,7 @@ export async function checkCircleSave(page, base) {
 }
 
 export async function checkCircleDraftTiming(page, base) {
+  await page.clock.install();
   const post = async (path, data) => {
     const r = await page.request.post(base + path, {
       headers: { origin: base },
@@ -358,9 +359,14 @@ export async function checkCircleDraftTiming(page, base) {
   };
   await page.route("**/api/state", holdFirstRefresh);
   try {
-    await page.waitForRequest((r) => r.url() === base + "/api/state", {
-      timeout: 35000,
-    });
+    const refreshing = page.waitForRequest(
+      (r) => r.url() === base + "/api/state",
+      {
+        timeout: 35000,
+      },
+    );
+    await page.clock.runFor(30000);
+    await refreshing;
     await started;
     await page.locator('nav a[href="#people"]').click();
     await page.getByLabel("Search people").fill(person.name);

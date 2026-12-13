@@ -19,6 +19,7 @@ import { checkContactPatches } from "./contact-patch-browser.mjs";
 import { checkPersonFormSafety } from "./person-form-browser.mjs";
 import { checkPersonSaveLifecycle } from "./person-save-browser.mjs";
 import { checkPeoplePagination } from "./people-pagination-browser.mjs";
+import { checkSettingsSave } from "./settings-browser.mjs";
 import { checkReminderSafety } from "./reminder-browser.mjs";
 import {
   checkKeyboardNavigation,
@@ -66,6 +67,20 @@ try {
     viewport: { width: 1440, height: 1000 },
   });
   page.on("pageerror", (e) => errors.push(e.message));
+  const checkWithOwnClock = async (check) => {
+    const isolated = await browser.newPage({ viewport: page.viewportSize() });
+    isolated.on("pageerror", (error) => errors.push(error.message));
+    try {
+      await check(isolated, base);
+    } catch (error) {
+      await isolated
+        .screenshot({ path: `test-results/${check.name}-failure.png` })
+        .catch(() => {});
+      throw error;
+    } finally {
+      await isolated.close();
+    }
+  };
   await page.goto(base + "/?demo=1");
   await page
     .getByRole("heading", { name: "A little closer, one hello at a time." })
@@ -357,16 +372,17 @@ try {
   await checkSentDraftSafety(page, base);
   await checkContactPatches(page, base);
   await checkPersonFormSafety(page, base);
-  await checkPersonSaveLifecycle(page, base);
+  await checkWithOwnClock(checkPersonSaveLifecycle);
   await checkReminderSafety(page, base);
   await checkCircleSave(page, base);
-  await checkCircleDraftTiming(page, base);
+  await checkWithOwnClock(checkCircleDraftTiming);
   await checkDemoImport(page, base);
   await checkKeyboardNavigation(page, base);
   await checkDelayedOpener(page, base);
   await checkRouteFocus(page, base);
   await checkImportPageFocus(page, base);
   await checkPeoplePagination(page, base);
+  await checkSettingsSave(page, base);
   await page.goto(base + "/?demo=1#today");
   await page
     .getByRole("heading", { name: "A little closer, one hello at a time." })
