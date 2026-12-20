@@ -65,6 +65,14 @@ test("a rebuild excludes stale output and preserves migration source exactly", a
       (await readdir(join(fixture, "dist"))).includes("stale-secret.txt"),
       false,
     );
+    const personal = await readFile(
+      join(fixture, "dist/client/app.js"),
+      "utf8",
+    );
+    assert.doesNotMatch(
+      personal,
+      /tour-draft|Apply sample fix|Try draft checks/,
+    );
     const demo = join(fixture, "dist/demo");
     await mkdir(demo);
     await writeFile(join(demo, "stale-contact.csv"), "synthetic leftover");
@@ -84,6 +92,11 @@ test("a rebuild excludes stale output and preserves migration source exactly", a
     const script = await readFile(join(demo, "app.js"), "utf8");
     assert.ok(script.includes("Preview sample contacts"));
     assert.ok(!script.includes("Open LinkedIn"));
+    assert.ok(script.includes("Try draft checks"));
+    assert.ok(script.includes("Apply sample fix"));
+    assert.ok(script.includes("Back to demo"));
+    const css = await readFile(join(demo, "styles.css"), "utf8");
+    assert.ok(css.includes("#tour-checks"));
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }

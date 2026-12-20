@@ -2,20 +2,20 @@
 
 I kept putting off messages to former teammates. Choosing whom to write to and finding a natural opening took more effort than sending the message. I built a weekly shortlist with room for three people, a memory of what we did together, and a private place to draft.
 
-**[Try the live demo](https://amit-dommeti.github.io/relationship-copilot/)** · [Two-minute tour](docs/DEMO_SCRIPT.md) · [Read the case study](docs/CASE_STUDY.md) · [Run locally](#run-locally) · [Explore the architecture](docs/ARCHITECTURE.md)
+**[Try the draft check](https://amit-dommeti.github.io/relationship-copilot/?tour=1)** · [Explore the demo](https://amit-dommeti.github.io/relationship-copilot/) · [Two-minute tour](docs/DEMO_SCRIPT.md) · [Case study](docs/CASE_STUDY.md) · [Run locally](#run-locally)
 
 [![Today shows three suggested check-ins alongside conversations that need a reply](docs/images/demo.jpg)](https://amit-dommeti.github.io/relationship-copilot/)
 
-The live demo opens with ten fictional people. Try it without signing in or uploading contacts. Refresh to reset all changes.
+**Start with Maya.** [Open a draft meant for Maya that greets Ari](https://amit-dommeti.github.io/relationship-copilot/?tour=1). Choose **Apply sample fix** or edit it yourself. **Back to demo** returns to ten fictional contacts. No account or upload is needed. The example never saves or sends a message.
 
 ## Two decisions you can try
 
 | Why is Ari ahead of Jordan? | What if I paste the wrong draft? |
 | --- | --- |
 | [![Shortlist explanation with a timing-only comparison for each person](docs/images/suggestions.jpg)](docs/images/suggestions.jpg) | [![Maya’s composer catches a greeting for Ari and a placeholder before copying](docs/images/draft-review.jpg)](docs/images/draft-review.jpg) |
-| Jordan is further past the intended check-in date. Ari’s star changes the order. The question mark on **Today** shows how each person would rank on timing alone. | Type `Hi Ari, are you free for coffee [day]?` in Maya’s composer. Local checks flag both slips. They also catch eight consecutive words copied from a saved note. You decide what to edit. |
+| Jordan is further past the intended check-in date. Ari’s star changes the order. The question mark on **Today** shows how each person would rank on timing alone. | [Maya’s sample](https://amit-dommeti.github.io/relationship-copilot/?tour=1) catches a mismatched greeting and an unfinished placeholder. Change one at a time to see the warnings respond. The same checks also flag eight consecutive words copied from a saved note. |
 
-The screenshots use fictional contacts. The [composer](assets/screenshots/v2/04-composer.png) uses a local starter. Sending is always manual. **I sent it** records a message in your history.
+The screenshots use fictional contacts. The [regular composer](assets/screenshots/v2/04-composer.png) offers a local starter. Sending is always manual. **I sent it** records a message in your history.
 
 ## Run locally
 
@@ -65,7 +65,7 @@ npm run test:browser
 
 The [public build](scripts/build-demo.mjs) writes four browser assets to `dist/demo/`. Its data lives in memory. It offers a fictional repeat-import example, omits account and upload screens and blocks network connections from the app. Publish only that directory. The regular build replaces `dist/`, so run the demo build last.
 
-[Product brief](PROJECT_OS.md) · [Implementation history](CURRENT_STATE.md) · [Release checks](docs/SHIP_CHECKLIST.md) · [Roadmap](docs/ROADMAP.md)
+[Architecture](docs/ARCHITECTURE.md) · [Product brief](PROJECT_OS.md) · [Implementation history](CURRENT_STATE.md) · [Release checks](docs/SHIP_CHECKLIST.md) · [Roadmap](docs/ROADMAP.md)
 
 **What I want to learn**
 

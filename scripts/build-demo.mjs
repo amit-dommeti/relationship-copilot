@@ -25,7 +25,10 @@ assert.doesNotMatch(
   script,
   /\b(?:fetch|XMLHttpRequest|localStorage|sessionStorage)\b/,
 );
-assert.doesNotMatch(script, /\btype="file"|Leave demo|id="login-form"|Open LinkedIn/);
+assert.doesNotMatch(
+  script,
+  /\btype="file"|Leave demo|id="login-form"|Open LinkedIn/,
+);
 const policy = [
   "default-src 'none'",
   "script-src 'self'",
@@ -46,6 +49,11 @@ const html = (await readFile("web/index.html", "utf8"))
 assert.doesNotMatch(html, /(?:src|href)="(?:\/|https?:)/);
 await writeFile(target + "/app.js", script);
 await writeFile(target + "/index.html", html);
-for (const file of ["styles.css", "favicon.svg"])
-  await copyFile("web/" + file, target + "/" + file);
+const styles = await Promise.all(
+  ["styles.css", "draft-tour.css"].map((name) =>
+    readFile("web/" + name, "utf8"),
+  ),
+);
+await writeFile(target + "/styles.css", styles.join("\n"));
+await copyFile("web/favicon.svg", target + "/favicon.svg");
 console.log("Fictional, in-memory demo built at dist/demo");

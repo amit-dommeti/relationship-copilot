@@ -58,6 +58,11 @@ import { createReplyBuffer } from "./reply-buffer.js";
 import { createMessageRecorder } from "./message-recorder.js";
 import { demoState, mergeDemoImport } from "./demo.js";
 import { createDraftSaver } from "./draft-saver.js";
+import {
+  createDraftTour,
+  bindDraftTour,
+  wantsDraftTour,
+} from "./draft-tour.js";
 import { draftChecks } from "./draft-check.js";
 import { explainShortlist } from "./shortlist.js";
 import { createDraftJobs } from "./draft-jobs.js";
@@ -682,7 +687,7 @@ function render() {
   };
   const nav = (key, label, icon, badge = "") =>
     `<a href="#${key}" class="nav-item ${route === key ? "active" : ""}" ${route === key ? 'aria-current="page"' : ""}>${i(icon)}${label}${badge ? `<span class="badge">${badge}</span>` : ""}</a>`;
-  app.innerHTML = `<div class="layout"><aside class="sidebar"><a class="brand" href="#today"><img src="./favicon.svg" alt=""><div><strong>Relationship<br>Copilot</strong><small>Make room for your people.</small></div></a><div class="workspace-label">${i("lock-keyhole")}${__PUBLIC_DEMO__ ? "Fictional workspace" : "Personal workspace"}${i("chevron-right")}</div><nav aria-label="Main navigation">${nav("today", "Today", "sun")}${nav("people", "People", "users")}${nav("circles", "Circles", "circle")}${nav("inbox", "Inbox", "inbox", replies().length || "")}<div class="nav-label">Workspace</div>${nav("connections", "Connections", "plug")}${nav("settings", __PUBLIC_DEMO__ ? "Demo guide" : "Preferences", __PUBLIC_DEMO__ ? "circle-help" : "settings")}</nav><div class="sidebar-bottom">${__PUBLIC_DEMO__ ? '<a class="button quiet" href="./">Reset demo</a>' : btn(demo ? "Leave demo" : "Explore demo", demo ? "exit-demo" : "demo", demo ? "log-out" : "sparkles", "quiet")}<div class="user row"><span class="avatar small green">${esc(initials(data.settings.name || "You"))}</span><div><div class="user-name">${esc(data.settings.name || "Your workspace")}</div><div class="user-meta">${demo ? "Fictional demo data" : "A little more connected"}</div></div></div></div></aside><div class="main-shell"><div class="topbar"><div class="row">${ib("Open navigation", "menu", "menu", 'class="mobile-menu"').replace('class="icon-btn"', 'class="icon-btn mobile-menu"').replace(' class="mobile-menu"', "")}<div class="breadcrumb">Workspace <span>/ &nbsp; ${names[route]}</span></div></div><div class="top-actions"><button class="search-trigger" data-action="search">${i("search")}<span>Find someone</span></button><span class="quiet-status"><span class="status-dot"></span>${demo ? "Demo workspace" : "Private workspace"}</span>${ib("Add person", "add-person", "plus")}</div></div><main class="content" id="main">${__PUBLIC_DEMO__ ? '<div class="demo-strip"><span>Fictional contacts only. Refresh to reset your changes.</span><a class="text-link" href="#settings">Demo guide</a></div>' : demo ? '<div class="demo-strip"><span>Demo workspace · All people and conversations here are fictional.</span><button data-action="exit-demo">Your workspace ' + i("arrow-right") + "</button></div>" : ""}${loadError ? `<div class="error-banner">${esc(loadError)} ${btn("Retry", "reload", "refresh-cw")}</div>` : ""}${{ today: todayView, people: peopleView, circles: circlesView, inbox: inboxView, connections: connectionsView, settings: settingsView }[route]()}<footer class="page-footer"><span>Good relationships start with a small hello.</span><span>Relationship Copilot · v2.0</span></footer></main></div></div>`;
+  app.innerHTML = `<div class="layout"><aside class="sidebar"><a class="brand" href="#today"><img src="./favicon.svg" alt=""><div><strong>Relationship<br>Copilot</strong><small>Make room for your people.</small></div></a><div class="workspace-label">${i("lock-keyhole")}${__PUBLIC_DEMO__ ? "Fictional workspace" : "Personal workspace"}${i("chevron-right")}</div><nav aria-label="Main navigation">${nav("today", "Today", "sun")}${nav("people", "People", "users")}${nav("circles", "Circles", "circle")}${nav("inbox", "Inbox", "inbox", replies().length || "")}<div class="nav-label">Workspace</div>${nav("connections", "Connections", "plug")}${nav("settings", __PUBLIC_DEMO__ ? "Demo guide" : "Preferences", __PUBLIC_DEMO__ ? "circle-help" : "settings")}</nav><div class="sidebar-bottom">${__PUBLIC_DEMO__ ? '<a class="button quiet" href="./">Reset demo</a>' : btn(demo ? "Leave demo" : "Explore demo", demo ? "exit-demo" : "demo", demo ? "log-out" : "sparkles", "quiet")}<div class="user row"><span class="avatar small green">${esc(initials(data.settings.name || "You"))}</span><div><div class="user-name">${esc(data.settings.name || "Your workspace")}</div><div class="user-meta">${demo ? "Fictional demo data" : "A little more connected"}</div></div></div></div></aside><div class="main-shell"><div class="topbar"><div class="row">${ib("Open navigation", "menu", "menu", 'class="mobile-menu"').replace('class="icon-btn"', 'class="icon-btn mobile-menu"').replace(' class="mobile-menu"', "")}<div class="breadcrumb">Workspace <span>/ &nbsp; ${names[route]}</span></div></div><div class="top-actions"><button class="search-trigger" data-action="search">${i("search")}<span>Find someone</span></button><span class="quiet-status"><span class="status-dot"></span>${demo ? "Demo workspace" : "Private workspace"}</span>${ib("Add person", "add-person", "plus")}</div></div><main class="content" id="main">${__PUBLIC_DEMO__ ? '<div class="demo-strip tour-strip"><span>Fictional contacts only. Refresh to reset.</span><div class="tour-links"><button class="tour-start" data-action="draft-tour">Try draft checks</button><a class="text-link" href="#settings">Demo guide</a></div></div>' : demo ? '<div class="demo-strip"><span>Demo workspace · All people and conversations here are fictional.</span><button data-action="exit-demo">Your workspace ' + i("arrow-right") + "</button></div>" : ""}${loadError ? `<div class="error-banner">${esc(loadError)} ${btn("Retry", "reload", "refresh-cw")}</div>` : ""}${{ today: todayView, people: peopleView, circles: circlesView, inbox: inboxView, connections: connectionsView, settings: settingsView }[route]()}<footer class="page-footer"><span>Good relationships start with a small hello.</span><span>Relationship Copilot · v2.0</span></footer></main></div></div>`;
   icons();
   document.title = `${names[route]} · Relationship Copilot`;
   const settingsForm = $("#settings-form");
@@ -907,7 +912,7 @@ function settingsView() {
       ) +
       '<div class="export-steps">' +
       '<section><h3>Why Ari?</h3><p>On Today, use the question mark next to the shortlist. Compare Ari and Jordan on timing alone.</p><a class="text-link" href="#today">See the shortlist</a></section>' +
-      '<section><h3>Catch the mix-up</h3><p>Choose Say hello on Maya. Type “Hi Ari, coffee [day]?” and watch the draft checks. Correct the greeting and pick a day.</p><a class="text-link" href="#today">Write a hello</a></section>' +
+      '<section><h3>Catch the mix-up</h3><p>Maya’s draft greets Ari and leaves a day blank. Fix both in one tap or write your own version.</p><button class="text-link" data-action="draft-tour">Try draft checks</button></section>' +
       '<section><h3>Keep the thread</h3><p>Open Sam’s conversation, read the reply and set a follow-up reminder. No message is sent.</p><a class="text-link" href="#inbox">Open Inbox</a></section></div>' +
       '<div class="integration-help"><h3>How this demo works</h3><p>Edits live in memory until reload. The sample import uses fictional rows. No account, server storage, real contact upload or AI service is connected.</p><a class="text-link" href="./">Reset demo</a></div>'
     );
@@ -967,6 +972,11 @@ function openOverlay(html, opener) {
 function closeOverlay() {
   if (!overlay.firstElementChild) return;
   const opener = lastFocus;
+  if (__PUBLIC_DEMO__ && $("#tour-draft") && wantsDraftTour(location.search)) {
+    const url = new URL(location.href);
+    url.searchParams.delete("tour");
+    history.replaceState(history.state, "", url);
+  }
   lastFocus = null;
   overlay.replaceChildren();
   app.inert = false;
@@ -997,6 +1007,34 @@ function modal(title, content, opener) {
     opener,
   );
 }
+function openDraftTour(opener) {
+  const tour = createDraftTour();
+  const person = tour.recipient;
+  openOverlay(
+    `<div class="modal-backdrop"><section class="modal draft-tour" role="dialog"
+      aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-disclosure">
+      <header class="modal-head">
+        <div><p class="eyebrow">Draft check</p><h2 id="tour-title">Write a hello to Maya</h2></div>
+        ${ib("Close draft check", "close", "x")}
+      </header>
+      <div class="row tour-recipient">${avatar(person)}
+        <div><strong>${esc(person.name)}</strong><p>${esc(person.role)} · ${esc(person.company)}</p></div>
+      </div>
+      <label>Message draft<textarea id="tour-draft" aria-describedby="tour-checks" maxlength="8000"></textarea></label>
+      <div id="tour-checks" role="status" aria-live="polite" aria-atomic="true">
+        <strong></strong><ul></ul>
+      </div>
+      <div class="tour-actions">
+        <button class="button primary" type="button" id="tour-fix">Apply sample fix</button>
+        ${btn("Back to demo", "close")}
+      </div>
+      <p class="tour-disclosure" id="tour-disclosure">Fictional example. Nothing is saved or sent.</p>
+    </section></div>`,
+    opener,
+  );
+  bindDraftTour(overlay, tour);
+}
+
 function openPerson(id, tab = "draft", opener) {
   selected = id;
   detailTab = tab;
@@ -1289,6 +1327,8 @@ async function boot() {
   if (__PUBLIC_DEMO__) {
     data = demoState();
     render();
+    if (wantsDraftTour(location.search))
+      openDraftTour(captureOpener($(".tour-start")));
     return;
   }
   if (demo) {
@@ -1487,6 +1527,11 @@ document.addEventListener("click", async (e) => {
     return;
   }
   const opener = captureOpener(target);
+  if (__PUBLIC_DEMO__ && action === "draft-tour") {
+    e.preventDefault();
+    openDraftTour(opener);
+    return;
+  }
   const replyFormToSubmit =
     action === "submit-reply" ? target.closest("form") : null;
   const c = selectedContact();
