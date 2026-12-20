@@ -2020,3 +2020,51 @@ input[type="checkbox"] {
 .shortlist-notes li p {
   margin-top: 4px;
 }
+
+.shortlist-heading {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+.shortlist-tools,
+#suggestion-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#suggestion-nav:empty {
+  display: none;
+}
+#suggestion-nav .icon-btn {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #3b4338;
+}
+#suggestion-nav .icon-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+#suggestion-nav .browse-button {
+  flex-direction: row-reverse;
+  min-height: 38px;
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+#suggestion-range {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+}
+#suggestion-list .rank {
+  width: max-content;
+}
+@media (max-width: 720px) {
+  .shortlist-tools {
+    gap: 12px;
+  }
+  #suggestion-nav .icon-btn,
+  #suggestion-nav .browse-button {
+    min-height: 44px;
+  }
+  #suggestion-nav .icon-btn {
+    width: 44px;
+  }
+}

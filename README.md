@@ -1,12 +1,14 @@
 # Relationship Copilot
 
-I kept putting off messages to former teammates. Choosing whom to write to and finding a natural opening took more effort than sending the message. I built a weekly shortlist with room for three people, a memory of what we did together, and a private place to draft.
+I kept putting off messages to former teammates. Choosing whom to write to and finding a natural opening took more effort than sending the message. I built a weekly shortlist that shows three people at a time, a memory of what we did together, and a private place to draft.
 
-**[Try the draft check](https://amit-dommeti.github.io/relationship-copilot/?tour=1)** · [Explore the demo](https://amit-dommeti.github.io/relationship-copilot/) · [Two-minute tour](docs/DEMO_SCRIPT.md) · [Case study](docs/CASE_STUDY.md) · [Run locally](#run-locally)
+**[Try the draft check](https://amit-dommeti.github.io/relationship-copilot/?tour=1)** · [Explore the demo](https://amit-dommeti.github.io/relationship-copilot/) · [Two-minute tour](docs/DEMO_SCRIPT.md) · [Case study](docs/CASE_STUDY.md) · [Run locally](#run-locally) · [Changelog](CHANGELOG.md)
 
 [![Today shows three suggested check-ins alongside conversations that need a reply](docs/images/demo.jpg)](https://amit-dommeti.github.io/relationship-copilot/)
 
 **Start with Maya.** [Open a draft meant for Maya that greets Ari](https://amit-dommeti.github.io/relationship-copilot/?tour=1). Choose **Apply sample fix** or edit it yourself. **Back to demo** returns to ten fictional contacts. No account or upload is needed. The example never saves or sends a message.
+
+**Browse the shortlist.** On [Today](https://amit-dommeti.github.io/relationship-copilot/#today), choose **More people** to see the next three suggestions without snoozing anyone. Open the question mark to see why those people appear, then use **Back to first** on the last group.
 
 ## Two decisions you can try
 

@@ -64,7 +64,7 @@ import {
   wantsDraftTour,
 } from "./draft-tour.js";
 import { draftChecks } from "./draft-check.js";
-import { explainShortlist } from "./shortlist.js";
+import { explainShortlist, shortlistPage } from "./shortlist.js";
 import { createDraftJobs } from "./draft-jobs.js";
 import { personFormValues, changedPersonFields } from "./person-form.js";
 import {
@@ -148,6 +148,7 @@ let data = {
   settings: { weeklyGoal: 3 },
   capabilities: {},
 };
+let suggestionPage = 0;
 let route = "today",
   query = "",
   filter = "all",
@@ -706,11 +707,12 @@ function welcomeView() {
 }
 function shortlistExplanation() {
   const ranked = recommendations(data.contacts, data.circles);
-  const picks = explainShortlist(ranked);
+  const { offset } = shortlistPage(ranked, suggestionPage);
+  const picks = explainShortlist(ranked, suggestionPage);
   const rows = picks
     .map((pick, index) => {
       const comparison =
-        pick.timingRank === index + 1
+        pick.timingRank === offset + index + 1
           ? "Same place on timing alone"
           : "Timing alone would put this person at #" + pick.timingRank;
       const facts = pick.context.length
@@ -734,7 +736,7 @@ function shortlistExplanation() {
     "Timing compares the days since each hello with the rhythm you chose. " +
     "Saved context and stars can move someone up the list. " +
     "An unknown date gets a starting weight.</p>" +
-    (rows ? "<ol>" + rows + "</ol>" : "") +
+    (rows ? '<ol start="' + (offset + 1) + '">' + rows + "</ol>" : "") +
     "<p>Archived, snoozed and recently contacted people stay off the list. " +
     "Open replies go to Inbox. These suggestions use local rules and never predict who will reply.</p>" +
     btn("Got it", "close", "check", "primary") +
@@ -742,19 +744,90 @@ function shortlistExplanation() {
   );
 }
 
+function suggestionCards({ picks, offset }) {
+  return picks.length
+    ? picks
+        .map(
+          (r, n) =>
+            `<article class="contact-pick"><span class="rank">${String(offset + n + 1).padStart(2, "0")}</span>${avatar(r.contact)}<div><button class="person-button" data-action="person" data-id="${r.contact.id}"><div><div class="person-title">${esc(r.contact.name)}${r.contact.favorite ? i("star") : ""}</div><div class="person-role">${esc(r.contact.role)}${r.contact.company ? ` · ${esc(r.contact.company)}` : ""}</div></div></button><p class="pick-reason">${esc(r.reason)}</p><div class="pick-footer">${r.shared.slice(0, 1).map(chip).join("")}<span class="small-caption">${r.days === null ? "First check-in" : `${r.days} days since your last hello`}</span></div></div><div class="pick-action">${btn("Say hello", "person", "arrow-up-right", n === 0 ? "primary" : "", `data-id="${r.contact.id}"`)}${ib("Remind me next week", "snooze", "clock", `data-id="${r.contact.id}"`)}</div></article>`,
+        )
+        .join("")
+    : empty(
+        "You're all caught up",
+        "A little breathing room is good. Browse your people whenever you're ready.",
+        btn("See your people", "people", "users"),
+        "check-circle-2",
+      );
+}
+
+function suggestionControls({ previous, next }) {
+  if (next === null) return "";
+  return (
+    ib(
+      "Previous suggestions",
+      "browse-suggestions",
+      "chevron-left",
+      'data-id="previous" aria-controls="suggestion-list" ' +
+        (previous === null ? "disabled" : ""),
+    ) +
+    btn(
+      next === 0 ? "Back to first" : "More people",
+      "browse-suggestions",
+      next === 0 ? "rotate-ccw" : "chevron-right",
+      "browse-button",
+      'data-id="next" aria-controls="suggestion-list"',
+    )
+  );
+}
+
+function browseSuggestions(direction) {
+  const ranked = recommendations(data.contacts, data.circles);
+  const current = shortlistPage(ranked, suggestionPage);
+  const page = direction === "previous" ? current.previous : current.next;
+  const view = shortlistPage(ranked, page ?? current.page);
+  suggestionPage = view.page;
+  // Leave the status node and the rest of Today in place for screen readers.
+  const nav = $("#suggestion-nav");
+  nav.innerHTML = suggestionControls(view);
+  $("#suggestion-list").innerHTML = suggestionCards(view);
+  $("#suggestion-range").textContent = view.range;
+  icons();
+  const focus =
+    direction === "previous" && view.previous !== null ? "previous" : "next";
+  (
+    nav.querySelector('[data-id="' + focus + '"]') ||
+    $('[data-action="ranking-info"]')
+  )?.focus({ preventScroll: true });
+}
+
 function todayView() {
-  if (!active().length) return welcomeView();
-  const picks = recommendations(data.contacts, data.circles).slice(0, 3),
+  if (!active().length) {
+    suggestionPage = 0;
+    return welcomeView();
+  }
+  const view = shortlistPage(
+      recommendations(data.contacts, data.circles),
+      suggestionPage,
+    ),
     w = week(),
     sent = new Set(w.sent.map((m) => m.contactId)).size,
     goal = data.settings.weeklyGoal || 3;
+  suggestionPage = view.page;
   const due = active().filter(
     (c) =>
       dateValue(c.reminderAt) &&
       dateValue(c.reminderAt) <= Date.now() &&
       dateValue(c.snoozedUntil) <= Date.now(),
   );
-  return `<header class="page-heading"><div><div class="eyebrow">${esc(new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }))}</div><h1>A little closer, one hello at a time.</h1><p>${esc(data.settings.name ? `${data.settings.name}, ` : "")}there's no perfect message. A thoughtful one is enough.</p></div>${btn("Add person", "add-person", "plus")}</header><div class="overview"><div class="overview-item">${i("users")}<div><strong>${active().length}</strong><p>People in your corner</p></div><small>${data.circles.length} circles</small></div><div class="overview-item">${i("message-circle")}<div><strong>${replies().length}</strong><p>Conversations to pick up</p></div>${replies().length ? "<small>Your turn</small>" : ""}</div><div class="overview-item">${i("heart-handshake")}<div><strong>${sent}<span class="muted"> / ${goal}</span></strong><p>People contacted this week</p></div></div></div><div class="today-grid"><section><div class="section-heading"><div><h2>This week's small hellos</h2><p>A few people worth making time for.</p></div>${ib("How suggestions work", "ranking-info", "circle-help")}</div>${picks.length ? picks.map((r, n) => `<article class="contact-pick"><span class="rank">0${n + 1}</span>${avatar(r.contact)}<div><button class="person-button" data-action="person" data-id="${r.contact.id}"><div><div class="person-title">${esc(r.contact.name)}${r.contact.favorite ? i("star") : ""}</div><div class="person-role">${esc(r.contact.role)}${r.contact.company ? ` · ${esc(r.contact.company)}` : ""}</div></div></button><p class="pick-reason">${esc(r.reason)}</p><div class="pick-footer">${r.shared.slice(0, 1).map(chip).join("")}<span class="small-caption">${r.days === null ? "First check-in" : `${r.days} days since your last hello`}</span></div></div><div class="pick-action">${btn("Say hello", "person", "arrow-up-right", n === 0 ? "primary" : "", `data-id="${r.contact.id}"`)}${ib("Remind me next week", "snooze", "clock", `data-id="${r.contact.id}"`)}</div></article>`).join("") : empty("You're all caught up", "A little breathing room is good. Browse your people whenever you're ready.", btn("See your people", "people", "users"), "check-circle-2")}<div class="bottom-note">${i("sparkles")}A shared memory is a better opener than a perfect introduction.</div>${due.length ? `<section style="margin-top:30px"><div class="section-heading"><h2>On your list today</h2></div>${due.map((c) => `<button class="reply-mini" data-action="person" data-id="${c.id}">${avatar(c, "small")}<div class="grow"><strong>${esc(c.name)}</strong><p>Follow-up due ${fmt(c.reminderAt)}</p></div>${i("arrow-up-right")}</button>`).join("")}</section>` : ""}</section><aside class="rail"><section class="rail-section"><div class="between"><h3>Your weekly rhythm</h3>${i("target")}</div><div class="goal-number"><strong>${sent}</strong><span>/ ${goal}</span><small>${sent >= goal ? "Nicely done" : "Small steps count"}</small></div><div class="progress" role="progressbar" aria-label="Weekly goal" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(sent, goal)}"><span style="width:${Math.min(100, (sent / goal) * 100)}%"></span></div><p class="rail-note">${sent >= goal ? "You've made time for your people this week." : `${Math.max(0, goal - sent)} more ${goal - sent === 1 ? "person" : "people"} to reach your weekly intention.`}</p><div class="week-days">${[
+  return `<header class="page-heading"><div><div class="eyebrow">${esc(new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }))}</div><h1>A little closer, one hello at a time.</h1><p>${esc(data.settings.name ? `${data.settings.name}, ` : "")}there's no perfect message. A thoughtful one is enough.</p></div>${btn("Add person", "add-person", "plus")}</header><div class="overview"><div class="overview-item">${i("users")}<div><strong>${active().length}</strong><p>People in your corner</p></div><small>${data.circles.length} circles</small></div><div class="overview-item">${i("message-circle")}<div><strong>${replies().length}</strong><p>Conversations to pick up</p></div>${replies().length ? "<small>Your turn</small>" : ""}</div><div class="overview-item">${i("heart-handshake")}<div><strong>${sent}<span class="muted"> / ${goal}</span></strong><p>People contacted this week</p></div></div></div><div class="today-grid"><section><div class="section-heading shortlist-heading">
+    <div><h2>This week's small hellos</h2>
+      <p id="suggestion-range" role="status" aria-atomic="true">${view.range}</p>
+    </div>
+    <div class="shortlist-tools">
+      <div id="suggestion-nav" role="group" aria-label="Browse suggestions">${suggestionControls(view)}</div>
+      ${ib("How suggestions work", "ranking-info", "circle-help")}
+    </div>
+  </div><div id="suggestion-list">${suggestionCards(view)}</div><div class="bottom-note">${i("sparkles")}A shared memory is a better opener than a perfect introduction.</div>${due.length ? `<section style="margin-top:30px"><div class="section-heading"><h2>On your list today</h2></div>${due.map((c) => `<button class="reply-mini" data-action="person" data-id="${c.id}">${avatar(c, "small")}<div class="grow"><strong>${esc(c.name)}</strong><p>Follow-up due ${fmt(c.reminderAt)}</p></div>${i("arrow-up-right")}</button>`).join("")}</section>` : ""}</section><aside class="rail"><section class="rail-section"><div class="between"><h3>Your weekly rhythm</h3>${i("target")}</div><div class="goal-number"><strong>${sent}</strong><span>/ ${goal}</span><small>${sent >= goal ? "Nicely done" : "Small steps count"}</small></div><div class="progress" role="progressbar" aria-label="Weekly goal" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(sent, goal)}"><span style="width:${Math.min(100, (sent / goal) * 100)}%"></span></div><p class="rail-note">${sent >= goal ? "You've made time for your people this week." : `${Math.max(0, goal - sent)} more ${goal - sent === 1 ? "person" : "people"} to reach your weekly intention.`}</p><div class="week-days">${[
     "M",
     "T",
     "W",
@@ -1351,6 +1424,7 @@ async function boot() {
   }
 }
 window.addEventListener("hashchange", () => {
+  suggestionPage = 0;
   query = "";
   page = 0;
   closeOverlay();
@@ -1537,6 +1611,10 @@ document.addEventListener("click", async (e) => {
   const c = selectedContact();
   e.preventDefault();
   if (target.disabled) return;
+  if (action === "browse-suggestions") {
+    browseSuggestions(id);
+    return;
+  }
   if (action === "submit-settings") {
     target.closest("form")?.requestSubmit();
     return;
@@ -1710,6 +1788,7 @@ document.addEventListener("click", async (e) => {
     else if (action === "demo") {
       draftJobs.reset();
       demo = true;
+      suggestionPage = 0;
       drafts.clear();
       variants.clear();
       loginInfo = null;
@@ -1721,6 +1800,7 @@ document.addEventListener("click", async (e) => {
     } else if (!__PUBLIC_DEMO__ && action === "exit-demo") {
       draftJobs.reset();
       demo = false;
+      suggestionPage = 0;
       drafts.clear();
       variants.clear();
       closeOverlay();
