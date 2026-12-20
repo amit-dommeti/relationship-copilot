@@ -18,7 +18,7 @@ The cost is visible. Changes on LinkedIn take another import. Replies need manua
 
 ## A ranking you can disagree with
 
-Circles capture how people met. Someone who moved from Square to Stripe can still belong to the old Square crew. The shortlist excludes archived contacts, people who are snoozed, anyone needing a reply and people contacted within the past week.
+Circles capture how people met. A teammate who changed employers can still belong to a previous project group. The shortlist excludes archived contacts, people who are snoozed, anyone needing a reply and people contacted within the past week.
 
 For everyone else, timing contributes 40 points at the chosen check-in interval and tops out at 55. An unknown date starts at 30. A personal note adds 18, a reason to reconnect adds 12, a close-connection star adds 12 and a circle with a memory adds 8. The weights are product choices. They have no statistical interpretation.
 

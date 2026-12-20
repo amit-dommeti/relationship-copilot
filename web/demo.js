@@ -65,8 +65,8 @@ export function demoState() {
     {
       id: "maya",
       name: "Maya Patel",
-      role: "Senior Product Manager",
-      company: "Stripe",
+      role: "Product Lead",
+      company: "Orchard",
       circleIds: ["square"],
       memory:
         "We worked on seller onboarding experiments at Square. Maya made sense of the messy research findings.",
