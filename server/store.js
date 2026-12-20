@@ -173,11 +173,13 @@ export class Store {
           c.id,
         ),
       );
+    // Some SQLite versions discard the JSON subtype at a subquery boundary.
+    // Reassert it before json_set so circleIds remains an array, even when empty.
     if (membership.remove.length)
       statements.push(
         this.stmt(
           `UPDATE contacts SET data=json_set(data,'$.circleIds',
-        (SELECT json_group_array(value) FROM json_each(contacts.data,'$.circleIds') WHERE value<>?),
+        json((SELECT json_group_array(value) FROM json_each(contacts.data,'$.circleIds') WHERE value<>?)),
           '$.updatedAt',?),updated_at=?
         WHERE owner=? AND id IN (SELECT value FROM json_each(?))
         AND EXISTS (SELECT 1 FROM json_each(contacts.data,'$.circleIds') WHERE value=?)`,

@@ -58,6 +58,8 @@ import { createReplyBuffer } from "./reply-buffer.js";
 import { createMessageRecorder } from "./message-recorder.js";
 import { demoState, mergeDemoImport } from "./demo.js";
 import { createDraftSaver } from "./draft-saver.js";
+import { draftChecks } from "./draft-check.js";
+import { explainShortlist } from "./shortlist.js";
 import { createDraftJobs } from "./draft-jobs.js";
 import { personFormValues, changedPersonFields } from "./person-form.js";
 import {
@@ -124,7 +126,16 @@ const btn = (label, action, icon = "", kind = "", extra = "") =>
 const ib = (label, action, icon, extra = "") =>
   `<button class="icon-btn" title="${esc(label)}" aria-label="${esc(label)}" data-action="${action}" ${extra}>${i(icon)}</button>`;
 const tones = ["green", "violet", "blue", "rose", "amber"];
-let demo = new URLSearchParams(location.search).get("demo") === "1";
+// Only the static demo compiler sets this flag. A query parameter can
+// enter the personal app's demo, but can never leave the public sandbox.
+const browserStorage = __PUBLIC_DEMO__
+  ? { getItem: () => null, setItem: () => {} }
+  : {
+      getItem: (key) => localStorage.getItem(key),
+      setItem: (key, value) => localStorage.setItem(key, value),
+    };
+let demo =
+  __PUBLIC_DEMO__ || new URLSearchParams(location.search).get("demo") === "1";
 let data = {
   contacts: [],
   circles: [],
@@ -175,6 +186,23 @@ async function flushDraft() {
   clearTimeout(saveTimer);
   await draftSaver.flush();
 }
+function paintDraftChecks() {
+  const panel = $("#draft-checks");
+  const field = $("#draft-text");
+  const person = selectedContact();
+  if (!panel || !field || !person) return;
+  const flags = draftChecks(field.value, person, circlesFor(person));
+  // Don't announce an unchanged warning on every keystroke.
+  const signature = flags.join("|");
+  if (panel.dataset.signature === signature) return;
+  panel.dataset.signature = signature;
+  panel.innerHTML = flags.length
+    ? "<strong>Before you copy</strong><ul>" +
+      flags.map((flag) => "<li>" + esc(flag) + "</li>").join("") +
+      "</ul>"
+    : "";
+}
+
 function paintDraftStatus() {
   const label = $("#draft-saved"),
     retry = $("#retry-draft");
@@ -282,7 +310,7 @@ async function saveSettings(form) {
       ? { ...data.settings, ...body }
       : await request("/api/settings", "PUT", body);
     if (demo)
-      localStorage.setItem(
+      browserStorage.setItem(
         "rc-demo-v2",
         JSON.stringify({ ...data, settings: saved }),
       );
@@ -395,7 +423,7 @@ async function saveReminder(form, clear = false) {
         ),
       };
       // A failed browser-storage write must not look like a saved reminder.
-      localStorage.setItem("rc-demo-v2", JSON.stringify(next));
+      browserStorage.setItem("rc-demo-v2", JSON.stringify(next));
       data = next;
     } else {
       const saved = await updateContact(id, { reminderAt }, { paint: false });
@@ -495,6 +523,8 @@ function notify(message, error = false, undo = null) {
   );
 }
 async function request(path, method = "GET", body) {
+  if (__PUBLIC_DEMO__)
+    throw new Error("This sample runs entirely in your tab.");
   const r = await fetch(path, {
     method,
     headers: body ? { "Content-Type": "application/json" } : {},
@@ -510,7 +540,7 @@ async function request(path, method = "GET", body) {
 }
 function persistDemo() {
   try {
-    localStorage.setItem("rc-demo-v2", JSON.stringify(data));
+    browserStorage.setItem("rc-demo-v2", JSON.stringify(data));
   } catch {
     notify("This browser couldn't save demo changes.", true);
   }
@@ -648,11 +678,11 @@ function render() {
     circles: "Circles",
     inbox: "Inbox",
     connections: "Connections",
-    settings: "Preferences",
+    settings: __PUBLIC_DEMO__ ? "Demo guide" : "Preferences",
   };
   const nav = (key, label, icon, badge = "") =>
     `<a href="#${key}" class="nav-item ${route === key ? "active" : ""}" ${route === key ? 'aria-current="page"' : ""}>${i(icon)}${label}${badge ? `<span class="badge">${badge}</span>` : ""}</a>`;
-  app.innerHTML = `<div class="layout"><aside class="sidebar"><a class="brand" href="#today"><img src="/favicon.svg" alt=""><div><strong>Relationship<br>Copilot</strong><small>Make room for your people.</small></div></a><div class="workspace-label">${i("lock-keyhole")}Personal workspace${i("chevron-right")}</div><nav aria-label="Main navigation">${nav("today", "Today", "sun")}${nav("people", "People", "users")}${nav("circles", "Circles", "circle")}${nav("inbox", "Inbox", "inbox", replies().length || "")}<div class="nav-label">Workspace</div>${nav("connections", "Connections", "plug")}${nav("settings", "Preferences", "settings")}</nav><div class="sidebar-bottom">${btn(demo ? "Leave demo" : "Explore demo", demo ? "exit-demo" : "demo", demo ? "log-out" : "sparkles", "quiet")}<div class="user row"><span class="avatar small green">${esc(initials(data.settings.name || "You"))}</span><div><div class="user-name">${esc(data.settings.name || "Your workspace")}</div><div class="user-meta">${demo ? "Fictional demo data" : "A little more connected"}</div></div></div></div></aside><div class="main-shell"><div class="topbar"><div class="row">${ib("Open navigation", "menu", "menu", 'class="mobile-menu"').replace('class="icon-btn"', 'class="icon-btn mobile-menu"').replace(' class="mobile-menu"', "")}<div class="breadcrumb">Workspace <span>/ &nbsp; ${names[route]}</span></div></div><div class="top-actions"><button class="search-trigger" data-action="search">${i("search")}<span>Find someone</span></button><span class="quiet-status"><span class="status-dot"></span>${demo ? "Demo workspace" : "Private workspace"}</span>${ib("Add person", "add-person", "plus")}</div></div><main class="content" id="main">${demo ? '<div class="demo-strip"><span>Demo workspace · All people and conversations here are fictional.</span><button data-action="exit-demo">Your workspace ' + i("arrow-right") + "</button></div>" : ""}${loadError ? `<div class="error-banner">${esc(loadError)} ${btn("Retry", "reload", "refresh-cw")}</div>` : ""}${{ today: todayView, people: peopleView, circles: circlesView, inbox: inboxView, connections: connectionsView, settings: settingsView }[route]()}<footer class="page-footer"><span>Good relationships start with a small hello.</span><span>Relationship Copilot · v2.0</span></footer></main></div></div>`;
+  app.innerHTML = `<div class="layout"><aside class="sidebar"><a class="brand" href="#today"><img src="./favicon.svg" alt=""><div><strong>Relationship<br>Copilot</strong><small>Make room for your people.</small></div></a><div class="workspace-label">${i("lock-keyhole")}${__PUBLIC_DEMO__ ? "Fictional workspace" : "Personal workspace"}${i("chevron-right")}</div><nav aria-label="Main navigation">${nav("today", "Today", "sun")}${nav("people", "People", "users")}${nav("circles", "Circles", "circle")}${nav("inbox", "Inbox", "inbox", replies().length || "")}<div class="nav-label">Workspace</div>${nav("connections", "Connections", "plug")}${nav("settings", __PUBLIC_DEMO__ ? "Demo guide" : "Preferences", __PUBLIC_DEMO__ ? "circle-help" : "settings")}</nav><div class="sidebar-bottom">${__PUBLIC_DEMO__ ? '<a class="button quiet" href="./">Reset demo</a>' : btn(demo ? "Leave demo" : "Explore demo", demo ? "exit-demo" : "demo", demo ? "log-out" : "sparkles", "quiet")}<div class="user row"><span class="avatar small green">${esc(initials(data.settings.name || "You"))}</span><div><div class="user-name">${esc(data.settings.name || "Your workspace")}</div><div class="user-meta">${demo ? "Fictional demo data" : "A little more connected"}</div></div></div></div></aside><div class="main-shell"><div class="topbar"><div class="row">${ib("Open navigation", "menu", "menu", 'class="mobile-menu"').replace('class="icon-btn"', 'class="icon-btn mobile-menu"').replace(' class="mobile-menu"', "")}<div class="breadcrumb">Workspace <span>/ &nbsp; ${names[route]}</span></div></div><div class="top-actions"><button class="search-trigger" data-action="search">${i("search")}<span>Find someone</span></button><span class="quiet-status"><span class="status-dot"></span>${demo ? "Demo workspace" : "Private workspace"}</span>${ib("Add person", "add-person", "plus")}</div></div><main class="content" id="main">${__PUBLIC_DEMO__ ? '<div class="demo-strip"><span>Fictional contacts only. Refresh to reset your changes.</span><a class="text-link" href="#settings">Demo guide</a></div>' : demo ? '<div class="demo-strip"><span>Demo workspace · All people and conversations here are fictional.</span><button data-action="exit-demo">Your workspace ' + i("arrow-right") + "</button></div>" : ""}${loadError ? `<div class="error-banner">${esc(loadError)} ${btn("Retry", "reload", "refresh-cw")}</div>` : ""}${{ today: todayView, people: peopleView, circles: circlesView, inbox: inboxView, connections: connectionsView, settings: settingsView }[route]()}<footer class="page-footer"><span>Good relationships start with a small hello.</span><span>Relationship Copilot · v2.0</span></footer></main></div></div>`;
   icons();
   document.title = `${names[route]} · Relationship Copilot`;
   const settingsForm = $("#settings-form");
@@ -669,6 +699,44 @@ function render() {
 function welcomeView() {
   return `<section class="welcome"><svg class="network" viewBox="0 0 230 122" role="img" aria-label="A personal network with four connected people"><line x1="108" y1="61" x2="34" y2="30"/><line x1="108" y1="61" x2="196" y2="23"/><line x1="108" y1="61" x2="192" y2="104"/><line x1="108" y1="61" x2="30" y2="103"/><circle cx="108" cy="61" r="25"/><circle cx="34" cy="30" r="15"/><circle cx="196" cy="23" r="17"/><circle cx="192" cy="104" r="14"/><circle cx="30" cy="103" r="13"/><text x="108" y="65" text-anchor="middle">YOU</text></svg><div class="eyebrow">Your people, a little closer</div><h1>Keep in touch.<br>Without overthinking it.</h1><p>Start with one person you've been meaning to message. You don't need your whole network to make a little progress.</p><div class="row wrap">${btn("Add your first person", "add-person", "plus", "primary")}${btn("Explore the demo", "demo", "arrow-right", "quiet")}</div><div class="onboarding-steps"><div class="onboarding-step"><span class="step-num">01</span><div><h3>Remember what connects you</h3><p>Old teams, shared projects, good advice. A little context makes the next hello easier.</p></div></div><div class="onboarding-step"><span class="step-num">02</span><div><h3>Make space for a small check-in</h3><p>Choose a comfortable rhythm. Three thoughtful messages a week is a good start.</p></div></div><div class="onboarding-step"><span class="step-num">03</span><div><h3>Keep the conversation going</h3><p>Save replies and put the next catch-up on your calendar.</p></div></div></div><div class="row wrap">${btn("Get LinkedIn contacts", "connections", "plug", "quiet")}${btn("Import your contacts", "import", "upload", "quiet")}</div></section>`;
 }
+function shortlistExplanation() {
+  const ranked = recommendations(data.contacts, data.circles);
+  const picks = explainShortlist(ranked);
+  const rows = picks
+    .map((pick, index) => {
+      const comparison =
+        pick.timingRank === index + 1
+          ? "Same place on timing alone"
+          : "Timing alone would put this person at #" + pick.timingRank;
+      const facts = pick.context.length
+        ? pick.context.map(esc).join(" · ")
+        : "Timing only";
+      return (
+        "<li><strong>" +
+        esc(pick.name) +
+        "</strong><p>" +
+        esc(pick.timing) +
+        '</p><p class="pick-facts">' +
+        facts +
+        "</p><p>" +
+        comparison +
+        ".</p></li>"
+      );
+    })
+    .join("");
+  return (
+    '<div class="stack shortlist-notes"><p>' +
+    "Timing compares the days since each hello with the rhythm you chose. " +
+    "Saved context and stars can move someone up the list. " +
+    "An unknown date gets a starting weight.</p>" +
+    (rows ? "<ol>" + rows + "</ol>" : "") +
+    "<p>Archived, snoozed and recently contacted people stay off the list. " +
+    "Open replies go to Inbox. These suggestions use local rules and never predict who will reply.</p>" +
+    btn("Got it", "close", "check", "primary") +
+    "</div>"
+  );
+}
+
 function todayView() {
   if (!active().length) return welcomeView();
   const picks = recommendations(data.contacts, data.circles).slice(0, 3),
@@ -768,7 +836,7 @@ function peopleView() {
     )
     .join(
       "",
-    )}</select><select id="circle-filter" aria-label="Filter by circle"><option value="all">All circles</option>${data.circles.map((g) => `<option value="${g.id}" ${circleFilter === g.id ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select>${btn("Import", "import", "upload", "quiet")}</div><div id="people-results">${peopleTable()}</div>`;
+    )}</select><select id="circle-filter" aria-label="Filter by circle"><option value="all">All circles</option>${data.circles.map((g) => `<option value="${g.id}" ${circleFilter === g.id ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select>${btn(__PUBLIC_DEMO__ ? "Sample import" : "Import", "import", "upload", "quiet")}</div><div id="people-results">${peopleTable()}</div>`;
 }
 function circlesView() {
   return `${pageHeading("Shared chapters", "Remember where you met, not just where they work now.", btn("New circle", "new-circle", "plus", "primary"))}${
@@ -817,12 +885,34 @@ function inboxView() {
     )}</div></div>${people.length ? people.map((c) => `<button class="inbox-row" data-action="conversation" data-id="${c.id}">${avatar(c)}<div class="grow"><div class="person-title">${esc(c.name)}${c.needsReply ? '<span class="unread-dot"></span>' : ""}</div><div class="person-role">${esc(c.company || c.relationship)}</div><p>${esc(latest(c)?.text || "A reminder to reconnect.")}</p></div><div class="inbox-meta"><span>${relative(c.latestMessageAt || c.lastContactAt)}</span>${c.reminderAt ? `<span class="chip amber">${i("clock")}${fmt(c.reminderAt)}</span>` : ""}</div></button>`).join("") : empty("A little breathing room", inboxFilter === "needs" ? "No conversations waiting on you. You're free to start a new one." : "Open a person to save a reply or set a reminder.", btn("Browse people", "people", "users"), "inbox")}`;
 }
 function connectionsView() {
+  if (__PUBLIC_DEMO__)
+    return (
+      pageHeading(
+        "Try a sample import",
+        "This demo uses two fictional contacts. There’s no need to share a file or sign in.",
+      ) +
+      '<section class="integration"><div class="provider-logo" aria-label="LinkedIn">in</div><div><h2>See how a snapshot works</h2><p>Preview a sample CSV, choose a circle and import. Repeat it to see how matching emails protect notes from duplicate contacts.</p></div>' +
+      btn("Preview sample", "import", "users", "primary") +
+      "</section>"
+    );
   const s = data.settings;
   return `${pageHeading("Bring your network with you", "LinkedIn data, on your terms.", btn("Import archive", "import", "upload", "primary"))}<section class="integration"><div class="provider-logo" aria-label="LinkedIn">in</div><div><div class="row wrap"><h2>Your LinkedIn network</h2><span class="chip blue">Official export</span></div><p>Import your connections once, then refresh whenever you need. Your notes, circles, and conversations stay with each person.</p><div class="status"><span class="row">${i("shield-check")}No password sharing</span><span class="row">${i("check")}No scraping or auto-sending</span></div>${s.lastImportedAt ? `<p>Last imported ${fmt(s.lastImportedAt, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${s.lastImportCount} records</p>` : ""}</div><a class="button" href="https://www.linkedin.com/mypreferences/d/download-my-data" target="_blank" rel="noopener noreferrer">Open LinkedIn ${i("arrow-up-right")}</a></section><div class="export-steps"><section><span class="step-number">01</span><h3>Request your connections</h3><p>In LinkedIn's data settings, choose Connections and request the archive. Complete sign-in or verification directly on LinkedIn.</p></section><section><span class="step-number">02</span><h3>Bring the ZIP here</h3><p>When LinkedIn emails you, download the archive. No unzipping or spreadsheet cleanup needed.</p></section><section><span class="step-number">03</span><h3>Review, then import</h3><p>See new people and matches before saving. Only connection records leave your browser; other archive files are ignored.</p></section></div><div class="integration-help"><h3>For US LinkedIn accounts</h3><p>LinkedIn does not offer general official access to your personal network or inbox here. Its standard sign-in only shares your own profile. This is a snapshot, not a live connection.</p><div class="row wrap" style="margin-top:16px">${btn("Could an agent help?", "linkedin-help", "circle-help", "quiet")}<a class="text-link" href="https://www.linkedin.com/help/linkedin/answer/a1339364/downloading-your-account-data" target="_blank" rel="noopener noreferrer">LinkedIn's export guide ${i("arrow-up-right")}</a></div></div><section><div class="section-heading"><div><h2>Or start small</h2><p>One real relationship is enough to begin.</p></div></div><div class="import-options"><button class="import-option" data-action="add-person">${i("plus")}<h3>Add a person</h3><p>A name and a shared memory.</p></button><button class="import-option" data-action="import">${i("file-archive")}<h3>Import CSV or ZIP</h3><p>Connections.csv, a LinkedIn ZIP, or a Copilot backup.</p></button><button class="import-option" data-action="paste">${i("clipboard")}<h3>Paste contact rows</h3><p>A table from a spreadsheet works too.</p></button></div></section>`;
 }
 function settingsView() {
+  if (__PUBLIC_DEMO__)
+    return (
+      pageHeading(
+        "A two-minute tour",
+        "Stay in this tab and use fictional details. Reload to start over.",
+      ) +
+      '<div class="export-steps">' +
+      '<section><h3>Why Ari?</h3><p>On Today, use the question mark next to the shortlist. Compare Ari and Jordan on timing alone.</p><a class="text-link" href="#today">See the shortlist</a></section>' +
+      '<section><h3>Catch the mix-up</h3><p>Choose Say hello on Maya. Type “Hi Ari, coffee [day]?” and watch the draft checks. Correct the greeting and pick a day.</p><a class="text-link" href="#today">Write a hello</a></section>' +
+      '<section><h3>Keep the thread</h3><p>Open Sam’s conversation, read the reply and set a follow-up reminder. No message is sent.</p><a class="text-link" href="#inbox">Open Inbox</a></section></div>' +
+      '<div class="integration-help"><h3>How this demo works</h3><p>Edits live in memory until reload. The sample import uses fictional rows. No account, server storage, real contact upload or AI service is connected.</p><a class="text-link" href="./">Reset demo</a></div>'
+    );
   const s = data.settings;
-  return `${pageHeading("Make it yours", "A rhythm that feels comfortable. A message that sounds like you.")}<div class="settings-layout"><form id="settings-form"><section class="settings-section"><h2>Your rhythm</h2><label>Your first name<input name="name" value="${esc(s.name)}" maxlength="80" placeholder="What should we call you?"></label><label class="field-row"><span>People to contact each week<small style="display:block;margin-top:5px">An intention, not a quota.</small></span><input name="weeklyGoal" type="number" min="1" max="20" value="${s.weeklyGoal || 3}" required></label></section><section class="settings-section"><h2>Your voice</h2><label>A few notes on how you write<textarea name="voice" maxlength="4000" placeholder="Short and direct. I usually start with Hey. No exclamation marks unless I really mean them.">${esc(s.voice)}</textarea><small>Used only when you ask AI for a draft. Don't include confidential information.</small></label><span class="chip ${data.capabilities.ai ? "green" : "amber"}">${data.capabilities.ai ? "AI drafting available" : "AI key not configured · Starter drafts available"}</span></section><section class="settings-section"><h2>Reminders</h2><label class="checkbox-row"><input type="checkbox" name="notifications" ${s.notifications ? "checked" : ""}>Show a browser notification when a reminder is due</label><p>Browser reminders work while this app is open. Add a reminder to your calendar for alerts when it's closed.</p></section>${btn("Save preferences", "submit-settings", "check", "primary")}</form><section class="settings-section"><h2>Your data</h2><p>${demo ? "Demo changes stay in a separate browser workspace." : "Contacts, notes, and conversations are saved in your private workspace. AI receives selected context only when you request a draft."}</p><div class="row wrap">${btn("Export backup", "export", "download")}${btn("Restore backup", "import", "upload")}${localStorage.getItem("relationship-copilot-contacts") ? btn("Bring in old workspace", "migrate", "rotate-ccw") : ""}</div></section></div>`;
+  return `${pageHeading("Make it yours", "A rhythm that feels comfortable. A message that sounds like you.")}<div class="settings-layout"><form id="settings-form"><section class="settings-section"><h2>Your rhythm</h2><label>Your first name<input name="name" value="${esc(s.name)}" maxlength="80" placeholder="What should we call you?"></label><label class="field-row"><span>People to contact each week<small style="display:block;margin-top:5px">An intention, not a quota.</small></span><input name="weeklyGoal" type="number" min="1" max="20" value="${s.weeklyGoal || 3}" required></label></section><section class="settings-section"><h2>Your voice</h2><label>A few notes on how you write<textarea name="voice" maxlength="4000" placeholder="Short and direct. I usually start with Hey. No exclamation marks unless I really mean them.">${esc(s.voice)}</textarea><small>Used only when you ask AI for a draft. Don't include confidential information.</small></label><span class="chip ${data.capabilities.ai ? "green" : "amber"}">${data.capabilities.ai ? "AI drafting available" : "AI key not configured · Starter drafts available"}</span></section><section class="settings-section"><h2>Reminders</h2><label class="checkbox-row"><input type="checkbox" name="notifications" ${s.notifications ? "checked" : ""}>Show a browser notification when a reminder is due</label><p>Browser reminders work while this app is open. Add a reminder to your calendar for alerts when it's closed.</p></section>${btn("Save preferences", "submit-settings", "check", "primary")}</form><section class="settings-section"><h2>Your data</h2><p>${demo ? "Demo changes stay in a separate browser workspace." : "Contacts, notes, and conversations are saved in your private workspace. AI receives selected context only when you request a draft."}</p><div class="row wrap">${btn("Export backup", "export", "download")}${btn("Restore backup", "import", "upload")}${browserStorage.getItem("relationship-copilot-contacts") ? btn("Bring in old workspace", "migrate", "rotate-ccw") : ""}</div></section></div>`;
 }
 function canRestoreFocus(el) {
   return (
@@ -971,7 +1061,7 @@ function drawDetail(first = false, opener) {
       )
       .join(
         "",
-      )}</select>${btn(savedDraft ? "Try another draft" : "Help me start", "draft", "sparkles")}</div>${v ? `<div class="row">${btn("Direct", "variant", "", "quiet", 'data-id="0"')}${btn("Warmer", "variant", "", "quiet", 'data-id="1"')}</div>` : ""}<label><span class="hide">Message draft</span><textarea id="draft-text" aria-label="Message draft" placeholder="Start with a simple hello..." maxlength="8000">${esc(savedDraft)}</textarea></label><div class="composer-meta"><span class="draft-save-state"><span id="draft-saved" role="status" aria-live="polite"></span>${ib("Retry saving draft", "retry-draft", "refresh-cw", 'id="retry-draft" hidden')}</span><span id="word-count">${savedDraft.trim() ? savedDraft.trim().split(/\s+/).length : 0} words</span></div>${v ? `<div class="notice">${esc(v.grounding)}${v.needsReview ? " Review before sending." : ""}</div>` : !data.capabilities.ai ? '<p class="small-caption">Starter drafts are simple suggestions, not AI. Add one real detail to make yours personal.</p>' : ""}<div class="detail-actions">${btn("Copy message", "copy", "copy", "primary")}${c.url ? `<a class="button" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Open LinkedIn ${i("arrow-up-right")}</a>` : btn("Add LinkedIn link", "edit-person", "link", "", `data-id="${c.id}"`)}</div><div class="between" style="margin-top:8px">${btn("I sent it", "mark-sent", "check-check", "quiet")}${btn("Next week", "snooze", "clock", "quiet", `data-id="${c.id}"`)}</div></section>`;
+      )}</select>${btn(savedDraft ? "Try another draft" : "Help me start", "draft", "sparkles")}</div>${v ? `<div class="row">${btn("Direct", "variant", "", "quiet", 'data-id="0"')}${btn("Warmer", "variant", "", "quiet", 'data-id="1"')}</div>` : ""}<label><span class="hide">Message draft</span><textarea id="draft-text" aria-describedby="draft-checks" aria-label="Message draft" placeholder="Start with a simple hello..." maxlength="8000">${esc(savedDraft)}</textarea></label><div id="draft-checks" role="status" aria-live="polite" aria-atomic="true"></div><div class="composer-meta"><span class="draft-save-state"><span id="draft-saved" role="status" aria-live="polite"></span>${ib("Retry saving draft", "retry-draft", "refresh-cw", 'id="retry-draft" hidden')}</span><span id="word-count">${savedDraft.trim() ? savedDraft.trim().split(/\s+/).length : 0} words</span></div>${v ? `<div class="notice">${esc(v.grounding)}${v.needsReview ? " Review before sending." : ""}</div>` : !data.capabilities.ai ? '<p class="small-caption">Starter drafts are simple suggestions, not AI. Add one real detail to make yours personal.</p>' : ""}<div class="detail-actions">${btn("Copy message", "copy", "copy", "primary")}${__PUBLIC_DEMO__ ? "" : c.url ? `<a class="button" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Open LinkedIn ${i("arrow-up-right")}</a>` : btn("Add LinkedIn link", "edit-person", "link", "", `data-id="${c.id}"`)}</div><div class="between" style="margin-top:8px">${btn("I sent it", "mark-sent", "check-check", "quiet")}${btn("Next week", "snooze", "clock", "quiet", `data-id="${c.id}"`)}</div></section>`;
   if (detailTab === "conversation")
     body = `<section>${messages.length ? messages.map((m) => `<div class="bubble ${m.direction}">${esc(m.text)}</div><div class="message-meta ${m.direction}">${m.direction === "out" ? "You" : esc(c.name.split(" ")[0])} · ${fmt(m.at, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${m.source === "linkedin" ? "LinkedIn" : "Saved manually"}</div>`).join("") : '<p class="muted">No conversation saved yet.</p>'}</section><form class="reply-form" id="reply-form"><label>Save a message<textarea name="text" placeholder="Paste their reply here..." required maxlength="12000"></textarea></label><div class="between"><select name="direction" aria-label="Message direction"><option value="in">Their reply</option><option value="out">My message</option></select>${btn("Save message", "submit-reply", "plus", "primary")}</div></form>${c.needsReply ? `<div class="detail-actions">${btn("Draft a reply", "reply-draft", "sparkles")}${btn("No reply needed", "resolve", "check")}</div>` : ""}<form id="reminder-form" class="reply-form"><label>When should we remind you?<input type="datetime-local" name="reminderAt" value="${localDate(c.reminderAt)}" required></label><div class="detail-actions">${btn("Set reminder", "submit-reminder", "bell")}${btn("Add to calendar", "calendar", "calendar-days")}${c.reminderAt ? btn("Clear", "clear-reminder", "x", "quiet") : ""}</div><p class="small-caption">Calendar reminders can alert you even when Copilot is closed.</p></form>`;
   if (detailTab === "about")
@@ -990,6 +1080,7 @@ function drawDetail(first = false, opener) {
   }
   paintDraftStatus();
   paintDraftGeneration();
+  paintDraftChecks();
   paintSentStatus();
   const reminderForm = $("#reminder-form");
   if (reminderForm) {
@@ -1066,6 +1157,13 @@ function personForm(id, opener) {
     opener,
   );
   const form = $("#person-form");
+  if (__PUBLIC_DEMO__) {
+    form.elements.url.closest("label").remove();
+    form.insertAdjacentHTML(
+      "afterbegin",
+      "<p>Try a fictional person. Changes last until reload.</p>",
+    );
+  }
   form
     .querySelector(".form-actions")
     .insertAdjacentHTML(
@@ -1115,6 +1213,23 @@ let importAttempt, pendingImport;
 function importModal(paste = false, opener) {
   modalName = "import";
   stagedImport = null;
+  if (__PUBLIC_DEMO__) {
+    modal(
+      "Preview sample contacts",
+      '<div class="stack"><p>Two fictional rows from a sample CSV. Try a second import to see the matches.</p><div id="import-preview"></div></div>',
+      opener,
+    );
+    previewImport(
+      parseContacts(
+        [
+          "First Name,Last Name,Company,Position,Email Address",
+          "Taylor,Ellis,Field Notes,Designer,taylor@example.invalid",
+          "Casey,Bell,Northline,Product Manager,casey@example.invalid",
+        ].join("\n"),
+      ),
+    );
+    return;
+  }
   modal(
     "Bring your people along",
     `<div class="stack">${paste ? `<label>Paste CSV or spreadsheet rows<textarea id="paste-content" rows="7" placeholder="Name,Company,Role,URL&#10;Maya Patel,Stripe,Product Manager,"></textarea></label>${btn("Preview contacts", "preview-paste", "arrow-right", "primary")}` : `<label class="dropzone" id="dropzone">${i("upload")}<strong>Choose a file or drop it here</strong><p>LinkedIn ZIP, CSV, or Copilot backup · Up to 20 MB</p><input type="file" id="import-file" accept=".csv,.zip,.json" aria-label="Choose contact file"></label><p>We'll show you what we found before anything is saved. Existing notes and circles are preserved.</p>${btn("Paste rows instead", "paste", "clipboard", "quiet")}`}<div id="import-preview"></div></div>`,
@@ -1166,13 +1281,19 @@ function download(content, name, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function loginView() {
-  app.innerHTML = `<main class="login"><img src="/favicon.svg" alt=""><h1>Your people.<br>Your private space.</h1><p>Sign in to open Relationship Copilot.</p>${loginInfo?.signIn ? `<a class="button primary" href="${esc(loginInfo.signIn)}" target="_top">Sign in ${i("arrow-right")}</a>` : `<form id="login-form"><label>Workspace password<input name="password" type="password" autocomplete="current-password" required></label><button class="button primary">Open workspace</button></form>`}${btn("Explore demo", "demo", "sparkles", "quiet")}</main>`;
+  if (__PUBLIC_DEMO__) return;
+  app.innerHTML = `<main class="login"><img src="./favicon.svg" alt=""><h1>Your people.<br>Your private space.</h1><p>Sign in to open Relationship Copilot.</p>${loginInfo?.signIn ? `<a class="button primary" href="${esc(loginInfo.signIn)}" target="_top">Sign in ${i("arrow-right")}</a>` : `<form id="login-form"><label>Workspace password<input name="password" type="password" autocomplete="current-password" required></label><button class="button primary">Open workspace</button></form>`}${btn("Explore demo", "demo", "sparkles", "quiet")}</main>`;
   icons();
 }
 async function boot() {
+  if (__PUBLIC_DEMO__) {
+    data = demoState();
+    render();
+    return;
+  }
   if (demo) {
     try {
-      data = JSON.parse(localStorage.getItem("rc-demo-v2")) || demoState();
+      data = JSON.parse(browserStorage.getItem("rc-demo-v2")) || demoState();
     } catch {
       data = demoState();
     }
@@ -1283,6 +1404,7 @@ document.addEventListener("input", (e) => {
     const id = selected,
       value = e.target.value;
     drafts.set(id, value);
+    paintDraftChecks();
     draftJobs.invalidate(id);
     $("#word-count").textContent =
       `${value.trim() ? value.trim().split(/\s+/).length : 0} words`;
@@ -1317,7 +1439,7 @@ document.addEventListener("change", async (e) => {
       intent = e.target.value;
       draftJobs.invalidate(selected);
     }
-    if (e.target.id === "import-file" && e.target.files[0])
+    if (!__PUBLIC_DEMO__ && e.target.id === "import-file" && e.target.files[0])
       await prepareImport(() => importFile(e.target.files[0]));
   } catch (e) {
     notify(e.message, true);
@@ -1349,6 +1471,21 @@ document.addEventListener("click", async (e) => {
   if (!target) return;
   const action = target.dataset.action,
     id = target.dataset.id;
+  if (
+    __PUBLIC_DEMO__ &&
+    [
+      "demo",
+      "exit-demo",
+      "migrate",
+      "export",
+      "agent-brief",
+      "linkedin-help",
+    ].includes(action)
+  ) {
+    e.preventDefault();
+    if (action === "demo") location.reload();
+    return;
+  }
   const opener = captureOpener(target);
   const replyFormToSubmit =
     action === "submit-reply" ? target.closest("form") : null;
@@ -1536,7 +1673,7 @@ document.addEventListener("click", async (e) => {
       history.replaceState(null, "", "?demo=1#today");
       closeOverlay();
       render();
-    } else if (action === "exit-demo") {
+    } else if (!__PUBLIC_DEMO__ && action === "exit-demo") {
       draftJobs.reset();
       demo = false;
       drafts.clear();
@@ -1614,7 +1751,7 @@ document.addEventListener("click", async (e) => {
       if (demo) {
         result = mergeDemoImport(data, importJob.payload);
         try {
-          localStorage.setItem("rc-demo-v2", JSON.stringify(result.state));
+          browserStorage.setItem("rc-demo-v2", JSON.stringify(result.state));
         } catch {
           throw new Error(
             "This browser couldn't save the import. Nothing was imported. Free some browser storage and try again.",
@@ -1654,10 +1791,10 @@ document.addEventListener("click", async (e) => {
     } else if (action === "migrate") {
       importModal(false, opener);
       const old = JSON.parse(
-          localStorage.getItem("relationship-copilot-contacts") || "[]",
+          browserStorage.getItem("relationship-copilot-contacts") || "[]",
         ),
         mem = JSON.parse(
-          localStorage.getItem("relationship-copilot-clusters") || "{}",
+          browserStorage.getItem("relationship-copilot-clusters") || "{}",
         );
       previewImport(
         parseBackup(
@@ -1778,11 +1915,7 @@ document.addEventListener("click", async (e) => {
       );
       notify("Assistant brief copied. No agent has been started.");
     } else if (action === "ranking-info")
-      modal(
-        "Why these people?",
-        `<div class="stack"><p>Suggestions use your check-in rhythm, time since your last message, relationship notes, and close-connection stars.</p><p>Recent conversations and snoozed people stay out of this list. Replies waiting on you go to Inbox.</p><p>These are transparent local suggestions, not AI predictions about someone's willingness to respond. AI is used separately when you ask for a message draft.</p>${btn("Got it", "close", "check", "primary")}</div>`,
-        opener,
-      );
+      modal("Why these people?", shortlistExplanation(), opener);
   } catch (error) {
     if (draftJob && !draftJobs.isCurrent(draftJob)) return;
     const importError = importJob?.preview.isConnected
@@ -1969,7 +2102,7 @@ document.addEventListener("submit", async (e) => {
           circles: [...data.circles.filter((circle) => circle.id !== g.id), g],
         };
         try {
-          localStorage.setItem("rc-demo-v2", JSON.stringify(next));
+          browserStorage.setItem("rc-demo-v2", JSON.stringify(next));
         } catch {
           throw new Error(
             "This browser couldn't save the circle. Your demo is unchanged.",
@@ -2042,7 +2175,7 @@ document.addEventListener("submit", async (e) => {
 });
 const notified = new Set();
 setInterval(async () => {
-  if (document.hidden) return;
+  if (__PUBLIC_DEMO__ || document.hidden) return;
   if (
     !demo &&
     !overlay.firstElementChild &&

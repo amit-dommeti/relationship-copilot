@@ -1983,3 +1983,40 @@ input[type="checkbox"] {
     white-space: nowrap;
   }
 }
+
+#draft-checks:empty {
+  display: none;
+}
+#draft-checks {
+  color: var(--amber);
+  background: #2e281f;
+  border-left: 3px solid currentColor;
+  line-height: 1.5;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+}
+#draft-checks ul {
+  padding-left: 1.25rem;
+  margin: 4px 0 0;
+}
+.shortlist-notes ol {
+  margin: 0;
+  padding-left: 1.6rem;
+  overflow-wrap: anywhere;
+}
+.shortlist-notes li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.shortlist-notes li::marker,
+.shortlist-notes .pick-facts {
+  color: var(--accent);
+}
+.shortlist-notes p {
+  font-size: 1rem;
+  color: #c1c9be;
+  line-height: 1.5;
+}
+.shortlist-notes li p {
+  margin-top: 4px;
+}

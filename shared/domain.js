@@ -134,12 +134,15 @@ export function recommendations(contacts, circles = [], now = Date.now()) {
       if (days !== null && days < Math.min(7, c.cadence)) return null;
       const shared = circles.filter((g) => c.circleIds.includes(g.id));
       const overdue = days === null ? 0 : Math.max(0, days - c.cadence);
-      const score =
-        (days === null ? 30 : Math.min(55, (days / c.cadence) * 40)) +
-        (c.memory ? 18 : 0) +
-        (c.reason ? 12 : 0) +
-        (c.favorite ? 12 : 0) +
-        (shared.some((g) => g.memory) ? 8 : 0);
+      // The explanation reads the same factors that determine the ranking.
+      const factors = {
+        timing: days === null ? 30 : Math.min(55, (days / c.cadence) * 40),
+        memory: c.memory ? 18 : 0,
+        reason: c.reason ? 12 : 0,
+        favorite: c.favorite ? 12 : 0,
+        circle: shared.some((g) => g.memory) ? 8 : 0,
+      };
+      const score = Object.values(factors).reduce((sum, n) => sum + n, 0);
       const reason =
         c.reason ||
         (overdue > 0
@@ -152,6 +155,7 @@ export function recommendations(contacts, circles = [], now = Date.now()) {
       return {
         contact: c,
         score,
+        factors,
         reason,
         days,
         label:

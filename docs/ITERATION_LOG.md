@@ -2,6 +2,18 @@
 
 The v0 labels below are retrospective feature milestones, not independently validated releases or dated experiments.
 
+## December 20, 2026 · Explain the shortlist and catch draft mistakes
+
+**Why these people?** A generic explanation left a harder question open. Would these same people appear in this order if timing were the only factor? The new view uses the same candidate pool, timing formula and alphabetical tie-breaker as the shortlist. Ari and Jordan change places in the fictional example. [Worked example](CASE_STUDY.md) · [Tests](../tests/review.test.mjs)
+
+**Before you copy.** The composer flags first-name mismatches in simple greetings, common template gaps and eight consecutive words that match a saved note. The checks work on handwritten text as well as generated drafts. They leave the original message, copy button and manual decision intact. [Review screenshot](images/draft-review.jpg)
+
+**A public demo that resets.** The static build starts with ten fictional contacts and a short tour. It substitutes sample CSV rows for uploads, discards edits on reload and omits account access. Build checks reject stale files in the demo output and verify the browser connection policy. The private app retains its own storage and import flow. [Demo build](../scripts/build-demo.mjs)
+
+**Compatibility.** On Node 24.24.0 with SQLite 3.54.1, removing a circle membership could store an array as a string. Marking the subquery result explicitly as JSON restores the correct type. A regression test removes the final membership and adds it back while checking the draft version. [Storage tests](../tests/circle-save.test.mjs)
+
+Local verification covered 90 passing Node tests, the browser and Worker build and the static demo build. These results do not measure the warning accuracy on real drafts, model quality or relationship outcomes.
+
 ## Verify The Held Preferences Change - December 13, 2026
 
 - Continued the held November preference-safety work rather than adding another feature. Build and all 84 unit/integration tests pass again; application behavior is unchanged from that local fix.

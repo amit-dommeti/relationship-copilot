@@ -1,6 +1,18 @@
 # Screenshots
 
-Current release assets are in `assets/screenshots/v2/`. All are actual Playwright captures with fictional data, not illustrated product mockups.
+## Try the current interactions
+
+These browser captures use fictional people in the local demo. The public build replaces workspace controls with a reset link and tour. The same ranking explanation and draft checks work in both.
+
+| [Why these people?](images/suggestions.jpg) | [Before you copy](images/draft-review.jpg) |
+| --- | --- |
+| ![Timing comparison](images/suggestions.jpg) | ![Two draft warnings](images/draft-review.jpg) |
+
+Reproduce both screens in a fresh demo using the [guided tour](DEMO_SCRIPT.md). The second capture deliberately addresses Maya as Ari and leaves a day unspecified.
+
+## Original v2 gallery
+
+The [gallery](../assets/screenshots/v2/) contains Playwright captures with fictional data.
 
 | File | Use case |
 | --- | --- |
@@ -40,7 +52,7 @@ UPDATE_IMPORT_SCREENSHOT=1 npm run test:browser
 ```
 The deliberately malformed file contains synthetic contacts only. The same browser test verifies an unchanged workspace after rejection and a successful corrected restore.
 
-Older top-level screenshots are retained as historical assets. The README uses only the current v2 captures. No personal contact data should ever appear in a committed screenshot.
+Older top-level screenshots are retained as historical assets. No personal contact data should ever appear in a committed screenshot.
 
 Capture only the reply-recovery asset:
 ```sh

@@ -65,6 +65,25 @@ test("a rebuild excludes stale output and preserves migration source exactly", a
       (await readdir(join(fixture, "dist"))).includes("stale-secret.txt"),
       false,
     );
+    const demo = join(fixture, "dist/demo");
+    await mkdir(demo);
+    await writeFile(join(demo, "stale-contact.csv"), "synthetic leftover");
+    execFileSync(process.execPath, ["scripts/build-demo.mjs"], {
+      cwd: fixture,
+      stdio: "pipe",
+    });
+    assert.deepEqual((await readdir(demo)).sort(), [
+      "app.js",
+      "favicon.svg",
+      "index.html",
+      "styles.css",
+    ]);
+    const html = await readFile(join(demo, "index.html"), "utf8");
+    assert.ok(html.includes("connect-src 'none'"));
+    assert.ok(html.includes('src="./app.js"'));
+    const script = await readFile(join(demo, "app.js"), "utf8");
+    assert.ok(script.includes("Preview sample contacts"));
+    assert.ok(!script.includes("Open LinkedIn"));
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }

@@ -8,6 +8,7 @@ await mkdir("dist/server", { recursive: true });
 await mkdir("dist/.openai", { recursive: true });
 await build({
   entryPoints: ["web/app.js"],
+  define: { __PUBLIC_DEMO__: "false" },
   bundle: true,
   minify: true,
   format: "esm",

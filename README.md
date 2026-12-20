@@ -1,113 +1,72 @@
 # Relationship Copilot
 
-[![Tests](https://github.com/amit-dommeti/relationship-copilot/actions/workflows/test.yml/badge.svg)](https://github.com/amit-dommeti/relationship-copilot/actions/workflows/test.yml)
+I kept putting off messages to former teammates. Choosing whom to write to and finding a natural opening took more effort than sending the message. I built a weekly shortlist with room for three people, a memory of what we did together, and a private place to draft.
 
-**Keep in touch. Without overthinking it.**
+**[Try the live demo](https://amit-dommeti.github.io/relationship-copilot/)** · [Two-minute tour](docs/DEMO_SCRIPT.md) · [Read the case study](docs/CASE_STUDY.md) · [Run locally](#run-locally) · [Explore the architecture](docs/ARCHITECTURE.md)
 
-A personal relationship workspace for the people you already know: old teammates, mentors, classmates, and the friends you keep meaning to message. Built around small, thoughtful check-ins, not sales sequences.
+[![Today shows three suggested check-ins alongside conversations that need a reply](docs/images/demo.jpg)](https://amit-dommeti.github.io/relationship-copilot/)
 
-![The weekly workspace](assets/screenshots/v2/01-today.png)
+The live demo opens with ten fictional people. Try it without signing in or uploading contacts. Refresh to reset all changes.
 
-## The Product Loop
+## Two decisions you can try
 
-1. **Bring your people along.** Import LinkedIn's official ZIP directly, paste spreadsheet rows, or add one person.
-2. **Remember your shared chapters.** Put former Square coworkers in a circle, even after they change jobs. Shared memories stay attached to the circle.
-3. **Choose a small hello.** An explainable shortlist uses your check-in rhythm, recent conversations, and relationship context.
-4. **Make it sound like you.** Optional AI produces two greeting-first drafts from selected context. Edit, copy, and send yourself.
-5. **Keep the conversation going.** Save replies, clear your reply queue, snooze a check-in, or download a calendar reminder.
-
-## A Look Around
-
-| People, without the spreadsheet feel | Shared chapters |
+| Why is Ari ahead of Jordan? | What if I paste the wrong draft? |
 | --- | --- |
-| ![People](assets/screenshots/v2/02-people.png) | ![Circles](assets/screenshots/v2/03-circles.png) |
+| [![Shortlist explanation with a timing-only comparison for each person](docs/images/suggestions.jpg)](docs/images/suggestions.jpg) | [![Maya’s composer catches a greeting for Ari and a placeholder before copying](docs/images/draft-review.jpg)](docs/images/draft-review.jpg) |
+| Jordan is further past the intended check-in date. Ari’s star changes the order. The question mark on **Today** shows how each person would rank on timing alone. | Type `Hi Ari, are you free for coffee [day]?` in Maya’s composer. Local checks flag both slips. They also catch eight consecutive words copied from a saved note. You decide what to edit. |
 
-| A focused composer | The reply queue |
-| --- | --- |
-| ![Composer](assets/screenshots/v2/04-composer.png) | ![Inbox](assets/screenshots/v2/05-inbox.png) |
+The screenshots use fictional contacts. The [composer](assets/screenshots/v2/04-composer.png) uses a local starter. Sending is always manual. **I sent it** records a message in your history.
 
-![Official LinkedIn import](assets/screenshots/v2/06-import.png)
+## Run locally
 
-These are real browser captures of the v2 app with fictional demo data. The composer screenshot shows the explicitly labeled no-key starter, not a claimed AI output. [All screenshots and capture procedure](docs/SCREENSHOTS.md).
-
-**Draft recovery:** copying and browsing remain available when a save fails. Retry from the composer without retyping, and receive a browser warning before leaving with unsaved changes. Unsaved drafts stay in the current tab, not a durable offline store. [Recovery screenshot](assets/screenshots/v2/08-draft-recovery.png).
-
-**Your edits win:** writing or changing intent while a suggestion is loading makes that response stale. It will not replace your newer work. Requests stay with their contact and workspace, and reopening a contact keeps its loading state. [In-progress screenshot](assets/screenshots/v2/09-draft-in-progress.png).
-
-**Safer restores:** workspace imports validate the complete backup before saving. Contacts, circles, messages, and import history commit together or not at all. A rejected file clears the previous preview, explains the problem, and leaves your saved records unchanged. [Import safety screenshot](assets/screenshots/v2/10-import-safety.png).
-
-**A slow import keeps to its own screen:** late completion leaves another editor's unsaved input alone. Pending imports show saving feedback, prevent duplicate submissions and workspace switches, and restore controls for retry after a failure. Closing the dialog does not cancel a submitted import. [Behavior and limits](docs/ARCHITECTURE.md#import-save-lifecycle).
-
-**Try a complete restore in the demo:** backups restore conversation history and writing preferences as well as people and circles, using the same merge rules as the private workspace. The preview explains what is included and what stays unchanged. Demo imports remain browser-only; a storage failure leaves the current demo intact for retry. [Backup preview](assets/screenshots/v2/12-backup-preview.png).
-
-**Keep the reply you were saving:** unsaved Conversation entries stay with their person when you set a reminder, switch tabs, or close and reopen the drawer. Failed saves retain the text, and a delayed save cannot clear newer typing. Entries stay in this tab until you explicitly save them. [Reply recovery screenshot](assets/screenshots/v2/11-reply-recovery.png).
-
-**Retry without duplicate history:** retrying an unchanged message in the same tab reuses its save identity, even if the original save succeeded but its confirmation or following refresh failed. This covers saved replies and manually recorded sends, not LinkedIn delivery. After a reload, changed text, or a different tab, review history before recording again.
-
-**Keep writing while a send is recorded:** "I sent it" records the person and text you clicked. It clears only the matching saved draft version, so a delayed record cannot erase a newer saved draft. Saving separate outgoing conversation history leaves the composer alone. The pending control stays locked even after reopening the drawer. Nothing is sent to LinkedIn.
-
-**Keep editing relationship notes:** slow person saves leave newer typing in place and tell you what still needs saving. Repeat submissions are blocked, and a late confirmation cannot close a different editor. Continuing after a confirmed creation updates that same person. Closing an unsaved form still discards its unsaved values; this is not crash recovery. [Behavior and limits](docs/ARCHITECTURE.md#relationship-form-edits).
-
-**Save the whole circle:** shared context and selected membership changes now save together or roll back together. A failed save keeps your selections for retry. Changes to one circle leave other memberships intact; untouched checkboxes preserve newer updates. The demo also keeps its previous state if browser storage fails. [Behavior and limits](docs/ARCHITECTURE.md#atomic-circle-saves).
-
-**Follow through without losing your place:** slow reminder saves preserve a newer time and leave your reply or other open editor alone. Saving and retry feedback stays beside the time field. Calendar downloads work even while a draft is saving. [Behavior and limits](docs/ARCHITECTURE.md#reminder-save-lifecycle).
-
-**Keep your place with the keyboard:** use arrow keys between contact tabs, Tab into the selected panel, and Escape to return to the page. Dialogs retain their original opener through editor changes and slow draft saves. [Keyboard behavior and verification limits](docs/ARCHITECTURE.md#keyboard-navigation).
-
-## Try It Locally
-
-Requires Node.js 22.13+ (Node 24 LTS recommended).
+Use Node.js 22.13 or newer. Node 24 is recommended.
 
 ```sh
+git clone https://github.com/amit-dommeti/relationship-copilot.git
+cd relationship-copilot
 npm ci
 npm run dev
 ```
 
-Open [localhost:4173](http://localhost:4173), or [the isolated demo](http://localhost:4173/?demo=1). Set `PORT` to choose a different port. Real data persists in `data/copilot.sqlite`; demo changes stay in a separate browser store. Clearing browser storage does not erase the real workspace.
+Open the [fictional demo](http://localhost:4173/?demo=1) in a fresh browser profile. No account or API key is required. Demo edits stay in that browser. The [personal workspace](http://localhost:4173/) uses `data/copilot.sqlite` by default. Set `PORT` to change the port.
+
+## How the product changed
+
+| What got in the way | What changed | Evidence |
+| --- | --- | --- |
+| Getting contacts into the first prototype took too much work. | Preview a LinkedIn export directly from ZIP or CSV. Preserve notes when profile URLs or emails match on reimport. | [Import](assets/screenshots/v2/06-import.png) · [Sample CSV](assets/demo-data/linkedin-connections-sample.csv) |
+| A current employer can hide the history you actually share. | A circle keeps the old team together after people change companies. | [Circles](assets/screenshots/v2/03-circles.png) |
+| Earlier drafts could repeat private notes verbatim. | Separate context from message text and check for copied passages in the browser. | [Prompt design](MESSAGE_STYLE_PROMPT.md) · [Draft checks](web/draft-check.js) |
+| A late suggestion could replace a better sentence I had already typed. | Invalidate stale responses per person. Keep unsaved text available through retries in the same tab. | [Recovery](assets/screenshots/v2/08-draft-recovery.png) · [Race tests](tests/draft-generation-browser.mjs) |
+
+[See the reply queue](assets/screenshots/v2/05-inbox.png) · [Mobile view](assets/screenshots/v2/07-mobile.png) · [More screenshots](docs/SCREENSHOTS.md) · [Iteration log](docs/ITERATION_LOG.md)
+
+## Where the data goes in the personal app
+
+- **LinkedIn** supplies an export snapshot. Only `Connections.csv` is extracted from the ZIP in the browser. You review the contacts before saving. There is no live inbox sync, scraping or automated outreach. [Import guide](docs/LINKEDIN_ACCESS.md)
+- **Ranking and draft checks** run locally. The checks are hints. Nicknames can trigger warnings and paraphrases can pass unnoticed. Normal draft autosave still applies.
+- **Optional AI drafting** sends the chosen person’s name, role, memory, reason to reconnect, relevant circle context, writing preferences, intent and up to eight recent saved messages to OpenAI when requested. Store `OPENAI_API_KEY` privately and customize `OPENAI_MODEL` if needed. Without a key, the app labels starter text. Provider errors surface explicitly. [Configuration](.env.example) · [Evaluation plan](docs/AI_EVALUATION.md)
+
+Keep personal exports, backups, databases and keys out of Git. Use the [private deployment and backup guide](docs/DEPLOYMENT.md) for hosted access.
+
+## Engineering notes
+
+[![Tests](https://github.com/amit-dommeti/relationship-copilot/actions/workflows/test.yml/badge.svg)](https://github.com/amit-dommeti/relationship-copilot/actions/workflows/test.yml)
+
+The browser uses vanilla JavaScript and semantic HTML. Node and Cloudflare Workers share a [request handler](server/api.js) and [persistence layer](server/store.js) for SQLite or D1. [Shared rules](shared/) keep demo and server imports consistent.
 
 ```sh
 npm test
 npm run build
+npm run build:demo
 npx playwright install chromium
 npm run test:browser
 ```
 
-## LinkedIn: What Works, What Doesn't
+The [public build](scripts/build-demo.mjs) writes four browser assets to `dist/demo/`. Its data lives in memory. It offers a fictional repeat-import example, omits account and upload screens and blocks network connections from the app. Publish only that directory. The regular build replaces `dist/`, so run the demo build last.
 
-**For a US account, this release uses LinkedIn's official data export, not live account sync.**
+[Product brief](PROJECT_OS.md) · [Implementation history](CURRENT_STATE.md) · [Release checks](docs/SHIP_CHECKLIST.md) · [Roadmap](docs/ROADMAP.md)
 
-Import the ZIP without opening it. Only Connections.csv is extracted in the browser, then you review before saving. Repeated imports match profile URLs or emails and preserve notes, drafts, and circle membership. Names alone are not a safe identity match.
+**What I want to learn**
 
-Standard LinkedIn sign-in supplies your own profile, not your network or personal inbox. Official personal data portability is region-restricted to EEA/Switzerland members. We do not offer a misleading Connect button, scrape LinkedIn, store session cookies, or send messages automatically.
-
-A personal agent may help with the official export handoff, subject to login, site, and file-transfer limits. That is an optional workflow to test, not an implemented live integration. [US account guide and research](docs/LINKEDIN_ACCESS.md).
-
-## AI, With Clear Boundaries
-
-- Suggestions are **deterministic and explainable**, not AI predictions about who likes you.
-- Optional message generation uses the OpenAI Responses API, defaulting to `gpt-5.6-terra`. The model is configurable.
-- Only the selected person's notes, relevant circle memories, your voice preference, and up to eight saved messages are sent after you click the drafting action.
-- No key: clearly labeled local starter text. Provider failure: an error, never fake AI success.
-- Nothing is automatically sent to LinkedIn. Generated drafts need review.
-
-Set `OPENAI_API_KEY` privately using your hosting provider's secrets, or an untracked local `.env`. See [.env.example](.env.example), [prompt design](MESSAGE_STYLE_PROMPT.md), and [AI evaluation plan](docs/AI_EVALUATION.md).
-
-## Deployment
-
-The same app supports a private hosted Site with managed sign-in and a persistent database, or a portable Node/Docker deployment with password protection and a persistent volume. [Deployment and backup guide](docs/DEPLOYMENT.md).
-
-The repository is public; your relationship workspace should remain private. No real contacts, messages, credentials, or raw LinkedIn exports belong in this repo.
-
-## Build Notes
-
-- Vanilla JavaScript, semantic HTML, dark responsive CSS, Lucide icons.
-- Shared request handler for Node and Cloudflare Workers.
-- SQLite locally; D1 for hosted per-user storage.
-- Papa Parse for CSV; fflate for bounded ZIP extraction; esbuild for packaging.
-- Unit/integration tests plus Playwright flows at desktop, tablet, and mobile sizes.
-
-## Product Decisions And Evidence
-
-[Product brief](PROJECT_OS.md) · [Current state](CURRENT_STATE.md) · [Case study](docs/CASE_STUDY.md) · [Iteration log](docs/ITERATION_LOG.md) · [Architecture](docs/ARCHITECTURE.md) · [Demo script](docs/DEMO_SCRIPT.md) · [Release checks](docs/SHIP_CHECKLIST.md)
-
-This is an implementation-tested personal product, not a validated business. No adoption, retention, outreach uplift, or AI preference study has been measured. Earlier iteration labels are retrospective feature milestones, not evidence of separate launches.
+Can I import my network and send three messages I feel good about in a week? The tests cover product behavior. Real-world retention, writing quality and outreach outcomes remain unmeasured.

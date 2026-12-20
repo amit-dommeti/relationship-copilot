@@ -383,3 +383,31 @@ test("demo circle planning is nonmutating and rejects all changes when a member 
   );
   assert.deepEqual(contacts, before);
 });
+
+test("removing the last circle leaves an array that can accept a new membership", async () => {
+  const db = openDatabase(":memory:");
+  try {
+    const store = new Store(db);
+    const group = await store.saveCircle("alice", { name: "Crew" });
+    const person = await store.saveContact("alice", {
+      name: "Taylor",
+      circleIds: [group.id],
+    });
+    for (const [add, remove, expected] of [
+      [[], [person.id], []],
+      [[person.id], [], [group.id]],
+    ]) {
+      const response = await save(
+        db,
+        { name: group.name, membership: { add, remove } },
+        group.id,
+      );
+      assert.equal(response.status, 200);
+      const restored = await store.contact("alice", person.id);
+      assert.deepEqual(restored.circleIds, expected);
+      assert.equal(restored.draftVersion, person.draftVersion);
+    }
+  } finally {
+    db.close();
+  }
+});
