@@ -2,13 +2,13 @@
 
 I kept putting off messages to former teammates. Choosing whom to write to and finding a natural opening took more effort than sending the message. I built a weekly shortlist that shows three people at a time, a memory of what we did together, and a private place to draft.
 
-**[Try the draft check](https://amit-dommeti.github.io/relationship-copilot/?tour=1)** · [Explore the demo](https://amit-dommeti.github.io/relationship-copilot/) · [Two-minute tour](docs/DEMO_SCRIPT.md) · [Case study](docs/CASE_STUDY.md) · [Run locally](#run-locally) · [Changelog](CHANGELOG.md)
+**[Browse the shortlist](https://amit-dommeti.github.io/relationship-copilot/shortlist/)** · **[Try the draft check](https://amit-dommeti.github.io/relationship-copilot/?tour=1)** · [Explore the demo](https://amit-dommeti.github.io/relationship-copilot/) · [Two-minute tour](docs/DEMO_SCRIPT.md) · [Case study](docs/CASE_STUDY.md) · [Run locally](#run-locally) · [Changelog](CHANGELOG.md)
 
 [![Today shows three suggested check-ins alongside conversations that need a reply](docs/images/demo.jpg)](https://amit-dommeti.github.io/relationship-copilot/)
 
 **Start with Maya.** [Open a draft meant for Maya that greets Ari](https://amit-dommeti.github.io/relationship-copilot/?tour=1). Choose **Apply sample fix** or edit it yourself. **Back to demo** returns to ten fictional contacts. No account or upload is needed. The example never saves or sends a message.
 
-**Browse the shortlist.** On [Today](https://amit-dommeti.github.io/relationship-copilot/#today), choose **More people** to see the next three suggestions without snoozing anyone. Open the question mark to see why those people appear, then use **Back to first** on the last group.
+**Why these people?** The [standalone shortlist](https://amit-dommeti.github.io/relationship-copilot/shortlist/) shows eight fictional suggestions in groups of three. Choose **More people**, open a ranking explanation and see who would move up on timing alone. This [read-only example](shortlist/index.html) uses a simplified scoring rule and runs without scripts, uploads or storage.
 
 ## Two decisions you can try
 
@@ -65,7 +65,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The [public build](scripts/build-demo.mjs) writes four browser assets to `dist/demo/`. Its data lives in memory. It offers a fictional repeat-import example, omits account and upload screens and blocks network connections from the app. Publish only that directory. The regular build replaces `dist/`, so run the demo build last.
+The [shortlist](shortlist/) is a separate static demo. Serve its HTML unchanged at the same path. The full workspace has its own build and deployment instructions. Keep personal records and server configuration out of the public site.
 
 [Architecture](docs/ARCHITECTURE.md) · [Product brief](PROJECT_OS.md) · [Implementation history](CURRENT_STATE.md) · [Release checks](docs/SHIP_CHECKLIST.md) · [Roadmap](docs/ROADMAP.md)
 

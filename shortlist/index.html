@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+    />
+    <title>Who comes next? · Relationship Copilot</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #f7f6f0;
+        color: #182e2a;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        margin: 0;
+      }
+      main {
+        width: min(94%, 960px);
+        margin: auto;
+        padding: 30px 12px;
+      }
+      header,
+      nav,
+      .spread {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      header {
+        padding-bottom: 19px;
+        border-bottom: 1px solid #d6dbd2;
+      }
+      a,
+      summary {
+        color: #145e4c;
+        font-weight: 650;
+        cursor: pointer;
+        text-underline-offset: 4px;
+      }
+      header b {
+        letter-spacing: -0.6px;
+        font-size: 19px;
+      }
+      h1 {
+        font:
+          normal clamp(38px, 6vw, 61px)/1.06 Georgia,
+          serif;
+        letter-spacing: -0.045em;
+        margin: 32px 0 10px;
+      }
+      p {
+        margin: 5px 0 12px;
+        color: #455952;
+      }
+      main > p {
+        max-width: 640px;
+        font-size: 17px;
+        margin-bottom: 26px;
+      }
+      section {
+        display: none;
+        scroll-margin-top: 340px;
+      }
+      section:target,
+      #first {
+        display: block;
+      }
+      section:target ~ #first {
+        display: none;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin: 15px 0 22px;
+      }
+      article {
+        border: 1px solid #d9dfd6;
+        background: #fffefa;
+        border-radius: 17px;
+        padding: 20px;
+        box-shadow: 0 3px #13372906;
+      }
+      h2 {
+        font-size: 23px;
+        margin: 14px 0 0;
+        letter-spacing: -0.6px;
+      }
+      small {
+        font-size: 13px;
+        color: #4e625b;
+      }
+      .rank {
+        font:
+          600 13px ui-monospace,
+          monospace;
+        color: #52665c;
+      }
+      .avatar {
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        width: 45px;
+        height: 45px;
+        font: 23px Georgia;
+        background: #deeee2;
+        color: #235743;
+      }
+      article:nth-child(2) .avatar {
+        background: #ebdef6;
+        color: #603982;
+      }
+      article:nth-child(3) .avatar {
+        background: #fce3c6;
+        color: #854120;
+      }
+      article p {
+        min-height: 3em;
+        font-size: 15px;
+        margin: 17px 0 20px;
+      }
+      details {
+        border-top: 1px solid #e1e4db;
+        padding-top: 13px;
+        font-size: 14px;
+      }
+      details p {
+        margin: 9px 0 0;
+        min-height: 0;
+      }
+      nav a {
+        padding: 11px 17px;
+        font-size: 15px;
+      }
+      nav a:last-child {
+        background: #195d4e;
+        color: white;
+        text-decoration: none;
+        border-radius: 10px;
+      }
+      nav {
+        justify-content: flex-end;
+      }
+      aside {
+        margin-top: 25px;
+        background: #e6eee6;
+        padding: 20px 23px;
+        border-radius: 14px;
+      }
+      aside p {
+        margin-bottom: 0;
+        font-size: 15px;
+      }
+      footer {
+        margin-top: 22px;
+        font-size: 14px;
+      }
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #2e69aa;
+        outline-offset: 4px;
+      }
+      @media (max-width: 710px) {
+        .cards {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        article {
+          padding: 14px 16px;
+        }
+        article p {
+          min-height: 0;
+          margin: 8px 0 12px;
+        }
+        h2 {
+          font-size: 19px;
+          margin-top: 0;
+        }
+        .avatar {
+          display: none;
+        }
+        .spread {
+          float: right;
+        }
+        section > .spread {
+          float: none;
+        }
+        header a {
+          font-size: 14px;
+        }
+        main {
+          padding-top: 15px;
+        }
+        h1 {
+          margin-top: 20px;
+        }
+        section {
+          scroll-margin-top: 35px;
+        }
+        header b {
+          font-size: 17px;
+        }
+        nav a {
+          padding: 10px 13px;
+        }
+        nav {
+          gap: 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>Relationship Copilot</b
+        ><a href="../?tour=1">Try the draft check →</a>
+      </header>
+      <h1>Who comes next?</h1>
+      <p>
+        Look beyond the first three suggestions without snoozing anyone. Open a
+        card to see how timing and favorites affect the order.
+      </p>
+      <section id="next" tabindex="-1" aria-label="Group 2">
+        <div class="spread">
+          <strong>4–6 of 8 suggestions</strong
+          ><small>Fictional examples · 2 / 3</small>
+        </div>
+        <div class="cards">
+          <article>
+            <div class="spread">
+              <span class="avatar" aria-hidden="true">E</span
+              ><span class="rank">04</span>
+            </div>
+            <h2>Elena</h2>
+            <small>Community group · 44 days ago</small>
+            <p>Ask which local garden they picked for the next visit.</p>
+            <details>
+              <summary>Why #4?</summary>
+              <p>
+                44 days since the last conversation minus a 30-day interval
+                gives 14 points. No favorite bonus.
+              </p>
+              <p><b>14 points</b> · #3 on timing alone</p>
+            </details>
+          </article>
+          <article>
+            <div class="spread">
+              <span class="avatar" aria-hidden="true">M</span
+              ><span class="rank">05</span>
+            </div>
+            <h2>Marcus</h2>
+            <small>Former teammate · 52 days ago</small>
+            <p>Follow up on the community design night.</p>
+            <details>
+              <summary>Why #5?</summary>
+              <p>
+                52 days since the last conversation minus a 45-day interval
+                gives 7 points. No favorite bonus.
+              </p>
+              <p><b>7 points</b> · #5 on timing alone</p>
+            </details>
+          </article>
+          <article>
+            <div class="spread">
+              <span class="avatar" aria-hidden="true">P</span
+              ><span class="rank">06</span>
+            </div>
+            <h2>Priya</h2>
+            <small>Design club · 20 days ago</small>
+            <p>Compare notes on the new exhibition.</p>
+            <details>
+              <summary>Why #6?</summary>
+              <p>
+                20 days since the last conversation minus a 14-day interval
+                gives 6 points. No favorite bonus.
+              </p>
+              <p><b>6 points</b> · #6 on timing alone</p>
+            </details>
+          </article>
+        </div>
+        <nav aria-label="Browse suggestions">
+          <a href="#first">← Previous</a><a href="#last">More people →</a>
+        </nav>
+      </section>
+      <section id="last" tabindex="-1" aria-label="Group 3">
+        <div class="spread">
+          <strong>7–8 of 8 suggestions</strong
+          ><small>Fictional examples · 3 / 3</small>
+        </div>
+        <div class="cards">
+          <article>
+            <div class="spread">
+              <span class="avatar" aria-hidden="true">S</span
+              ><span class="rank">07</span>
+            </div>
+            <h2>Sam</h2>
+            <small>Mentor · 34 days ago</small>
+            <p>Ask about the next guest speaker.</p>
+            <details>
+              <summary>Why #7?</summary>
+              <p>
+                34 days since the last conversation minus a 30-day interval
+                gives 4 points. No favorite bonus.
+              </p>
+              <p><b>4 points</b> · #7 on timing alone</p>
+            </details>
+          </article>
+          <article>
+            <div class="spread">
+              <span class="avatar" aria-hidden="true">N</span
+              ><span class="rank">08</span>
+            </div>
+            <h2>Nina</h2>
+            <small>Community group · 15 days ago</small>
+            <p>Ask how the first rehearsal went.</p>
+            <details>
+              <summary>Why #8?</summary>
+              <p>
+                15 days since the last conversation minus a 14-day interval
+                gives 1 points. No favorite bonus.
+              </p>
+              <p><b>1 points</b> · #8 on timing alone</p>
+            </details>
+          </article>
+        </div>
+        <nav aria-label="Browse suggestions">
+          <a href="#next">← Previous</a><a href="#first">Back to first</a>
+        </nav>
+      </section>
+      <section id="first" tabindex="-1" aria-label="Group 1">
+        <div class="spread">
+          <strong>1–3 of 8 suggestions</strong
+          ><small>Fictional examples · 1 / 3</small>
+        </div>
+        <div class="cards">
+          <article>
+            <div class="spread">
+              <span class="avatar" aria-hidden="true">M</span
+              ><span class="rank">★ 01</span>
+            </div>
+            <h2>Maya</h2>
+            <small>Design club · 49 days ago</small>
+            <p>Ask how the new sketchbook project went.</p>
+            <details>
+              <summary>Why #1?</summary>
+              <p>
+                49 days since the last conversation minus a 30-day interval
+                gives 19 points. A favorite adds 20 points.
+              </p>
+              <p><b>39 points</b> · #2 on timing alone</p>
+            </details>
+          </article>
+          <article>
+            <div class="spread">
+              <span class="avatar" aria-hidden="true">A</span
+              ><span class="rank">★ 02</span>
+            </div>
+            <h2>Ari</h2>
+            <small>Former teammate · 41 days ago</small>
+            <p>See how the neighborhood workshop went.</p>
+            <details>
+              <summary>Why #2?</summary>
+              <p>
+                41 days since the last conversation minus a 30-day interval
+                gives 11 points. A favorite adds 20 points.
+              </p>
+              <p><b>31 points</b> · #4 on timing alone</p>
+            </details>
+          </article>
+          <article>
+            <div class="spread">
+              <span class="avatar" aria-hidden="true">J</span
+              ><span class="rank">03</span>
+            </div>
+            <h2>Jordan</h2>
+            <small>Mentor · 86 days ago</small>
+            <p>Share what you learned from the book recommendation.</p>
+            <details>
+              <summary>Why #3?</summary>
+              <p>
+                86 days since the last conversation minus a 60-day interval
+                gives 26 points. No favorite bonus.
+              </p>
+              <p><b>26 points</b> · #1 on timing alone</p>
+            </details>
+          </article>
+        </div>
+        <nav aria-label="Browse suggestions">
+          <a href="#next">More people →</a>
+        </nav>
+      </section>
+      <aside>
+        <b>Would you put Jordan first?</b>
+        <p>
+          In this example, each overdue day adds one point. A favorite gets 20
+          extra. Jordan has waited the longest, but that bonus puts Maya and Ari
+          ahead. The order is a suggestion. You decide who deserves your time.
+        </p>
+      </aside>
+      <footer><a href="../">Open the full fictional workspace</a></footer>
+    </main>
+  </body>
+</html>

@@ -2,7 +2,7 @@
 
 ## 2026-12-20
 
-- **Browse beyond the first three.** Added a way to page through ranked suggestions without snoozing anyone. You can see why each contact appears and look further down the list without changing who comes first. [Screenshot](docs/images/browse-suggestions.jpg) · [Open demo](https://amit-dommeti.github.io/relationship-copilot/)
+- **Browse beyond the first three.** Added paging to the source app so looking further down the list no longer requires snoozing someone. The [standalone demo](https://amit-dommeti.github.io/relationship-copilot/shortlist/) uses eight fictional people and a simplified scoring example to show how favorites change the order. [Source app screenshot](docs/images/browse-suggestions.jpg)
 - **Explain the shortlist.** Added a timing-only comparison, local checks for draft mistakes and a separate public demo with fictional contacts. [`bfddad17`](https://github.com/amit-dommeti/relationship-copilot/commit/bfddad17e22556990a1a7445cc956f15bee989dc)
 - **Practice a correction.** Added a [sample draft](https://amit-dommeti.github.io/relationship-copilot/?tour=1) with a mismatched greeting and an unfinished invitation. Each correction clears its own warning. [`c7eb8c70`](https://github.com/amit-dommeti/relationship-copilot/commit/c7eb8c70f91fa2ae0e77e6a0d0ec0a397dfa6bed)
 
