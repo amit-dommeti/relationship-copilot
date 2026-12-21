@@ -2,7 +2,7 @@
 
 I kept putting off messages to former teammates. Choosing whom to write to and finding a natural opening took more effort than sending the message. I built a weekly shortlist that shows three people at a time, a memory of what we did together, and a private place to draft.
 
-**[Browse the shortlist](https://amit-dommeti.github.io/relationship-copilot/shortlist/)** · **[Try the draft check](https://amit-dommeti.github.io/relationship-copilot/?tour=1)** · [Explore the demo](https://amit-dommeti.github.io/relationship-copilot/) · [Two-minute tour](docs/DEMO_SCRIPT.md) · [Case study](docs/CASE_STUDY.md) · [Run locally](#run-locally) · [Changelog](CHANGELOG.md)
+**[Browse the shortlist](https://amit-dommeti.github.io/relationship-copilot/shortlist/)** · **[Try the draft check](https://amit-dommeti.github.io/relationship-copilot/?tour=1)** · [Explore the demo](https://amit-dommeti.github.io/relationship-copilot/) · [Two-minute tour](docs/DEMO_SCRIPT.md) · [Case study](docs/CASE_STUDY.md) · [Run locally](#run-locally) · [Architecture](docs/architecture-diagrams.md) · [Changelog](CHANGELOG.md)
 
 [![Today shows three suggested check-ins alongside conversations that need a reply](docs/images/demo.jpg)](https://amit-dommeti.github.io/relationship-copilot/)
 
