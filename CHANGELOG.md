@@ -1,5 +1,9 @@
 # Relationship Copilot changelog
 
+## 2026-12-27
+
+- **Land on the next group.** Shortlist paging brings the next group’s suggestion range into view. Keyboard focus has a visible indicator, and each group is named by its range for screen readers. In the [standalone shortlist](https://amit-dommeti.github.io/relationship-copilot/shortlist/), tab to **More people**, press Enter and open the first ranking explanation.
+
 ## 2026-12-20
 
 - **Browse beyond the first three.** Added paging to the source app so looking further down the list no longer requires snoozing someone. The [standalone demo](https://amit-dommeti.github.io/relationship-copilot/shortlist/) uses eight fictional people and a simplified scoring example to show how favorites change the order. [Source app screenshot](docs/images/browse-suggestions.jpg)

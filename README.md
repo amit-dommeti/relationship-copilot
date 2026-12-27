@@ -8,7 +8,7 @@ I kept putting off messages to former teammates. Choosing whom to write to and f
 
 **Start with Maya.** [Open a draft meant for Maya that greets Ari](https://amit-dommeti.github.io/relationship-copilot/?tour=1). Choose **Apply sample fix** or edit it yourself. **Back to demo** returns to ten fictional contacts. No account or upload is needed. The example never saves or sends a message.
 
-**Why these people?** The [standalone shortlist](https://amit-dommeti.github.io/relationship-copilot/shortlist/) shows eight fictional suggestions in groups of three. Choose **More people**, open a ranking explanation and see who would move up on timing alone. This [read-only example](shortlist/index.html) uses a simplified scoring rule and runs without scripts, uploads or storage.
+**Why these people?** The [standalone shortlist](https://amit-dommeti.github.io/relationship-copilot/shortlist/) shows eight fictional suggestions in groups of three. Choose **More people** to jump to the next group and its visible range, then open a ranking explanation and see who would move up on timing alone. This [read-only example](shortlist/index.html) uses a simplified scoring rule and runs without scripts, uploads or storage.
 
 ## Two decisions you can try
 
